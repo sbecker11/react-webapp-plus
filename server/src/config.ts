@@ -5,11 +5,18 @@ import { z } from 'zod';
 // One .env at the repository root is shared by the server and the client.
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
 
-/** An env var that is unset or empty ("NAME=") counts as absent. */
+/**
+ * An env var counts as absent when it is unset, empty ("NAME="), or still the "<...>"
+ * placeholder from .env.example. That lets .env.example describe each secret in place
+ * while a fresh copy of it still runs with those features off.
+ */
 const optionalString = z
   .string()
   .optional()
-  .transform((value) => (value ? value : undefined));
+  .transform((value) => {
+    const trimmed = value?.trim();
+    return trimmed && !/^<.*>$/.test(trimmed) ? trimmed : undefined;
+  });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
