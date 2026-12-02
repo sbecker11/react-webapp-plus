@@ -11,6 +11,7 @@ Sign in with Google. It is a starting point to build features on.
 - `server/` — Express 5 + TypeScript. JSON API under `/api`.
 - PostgreSQL 16 and Mailpit (a local mail catcher) run from `docker-compose.yml`.
 - One `.env` at the root configures both sides. `.env.example` documents every variable.
+  (The containerised run takes its settings from `docker-compose.yml` instead.)
 
 ## Commands
 
@@ -24,8 +25,17 @@ Run from the repository root.
 | `npm run typecheck` | Type-check both packages |
 | `npm run db:migrate` | Apply pending migrations to the dev database |
 | `npm run build` | Production build of both packages |
+| `npm run app:up` | Build images and run the whole app in Docker at http://localhost:8080 |
+| `npm run app:down` | Stop the containerised app (and PostgreSQL and Mailpit) |
 
 A change is not done until `npm run typecheck` and `npm test` both pass.
+
+There are two run configurations (README, "Run it"): `npm run dev` from source for daily work,
+and the Compose `app` profile for the production build. A change to a `Dockerfile`,
+`client/nginx.conf`, `docker-compose.yml`, or to anything that behaves differently under
+`NODE_ENV=production` is not done until `npm run app:up` succeeds and the changed behaviour
+has been checked at http://localhost:8080. Plain `docker compose up` must keep starting only
+`db` and `mail`; new app services go under the `app` profile.
 
 ## How to work here
 
@@ -77,6 +87,11 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
 - Session and reset tokens are stored only as SHA-256 hashes; the raw value exists only in the
   cookie or the email.
 - The session cookie is `httpOnly`, `sameSite=lax`, and `secure` in production.
+  `COOKIE_SECURE=false` exists only so the production build can run over plain HTTP on
+  localhost; never set it in a deployed environment.
+- `TRUST_PROXY` equals the real number of reverse proxies in front of the API (0 by default,
+  1 under Compose). Too high and a client can forge its address and dodge rate limiting.
+- The API container runs as a non-root user and publishes no port; `web` is the only way in.
 - Login gives one error for unknown email and wrong password. Password-reset request gives the
   same response whether or not the email exists.
 - A reset link works once, expires, and is retired when a newer one is requested. A successful
@@ -86,7 +101,8 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   sessions (see the comment in `loginWithGoogle`).
 - Never log passwords, tokens, or request bodies from `/api/auth`.
 
-Each of these has a test in `server/test/`. If you change one deliberately, change its test in
+Each of these has a test in `server/test/`, except the container one, which is checked by
+running `npm run app:up`. If you change one deliberately, change its test in
 the same commit and say why.
 
 ## Testing
@@ -102,4 +118,6 @@ the same commit and say why.
 - Password sign-up does not verify the email address.
 - No UI yet to set a password on a Google-only account, other than the reset email.
 - Rate limiting is in-memory, so it is per process.
-- No production serving of the client build, no CI pipeline, no deployment config.
+- The Docker images are production builds, but there is still no CI pipeline, no image
+  registry, no HTTPS termination and no deployment config. The Compose file is for one
+  machine: its database password is the local default and it serves plain HTTP.

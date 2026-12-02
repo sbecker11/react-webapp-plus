@@ -31,3 +31,35 @@ describe('optional secrets in the environment', () => {
     expect(config.smtp).toMatchObject({ user: 'sender@example.test', pass: 'not-a-placeholder' });
   });
 });
+
+describe('session cookie Secure flag', () => {
+  it('follows NODE_ENV when COOKIE_SECURE is not set: on in production only', () => {
+    expect(loadConfig({ ...required, NODE_ENV: 'production' }).cookieSecure).toBe(true);
+    expect(loadConfig({ ...required, NODE_ENV: 'development' }).cookieSecure).toBe(false);
+    expect(loadConfig({ ...required, NODE_ENV: 'production', COOKIE_SECURE: '' }).cookieSecure).toBe(true);
+  });
+
+  it('can be switched off for a production build served over plain HTTP, and on in development', () => {
+    expect(loadConfig({ ...required, NODE_ENV: 'production', COOKIE_SECURE: 'false' }).cookieSecure).toBe(false);
+    expect(loadConfig({ ...required, NODE_ENV: 'development', COOKIE_SECURE: 'true' }).cookieSecure).toBe(true);
+  });
+
+  it('rejects anything other than true or false, rather than guessing', () => {
+    expect(() => loadConfig({ ...required, COOKIE_SECURE: 'yes' })).toThrow(/COOKIE_SECURE/);
+  });
+});
+
+describe('trusted proxy hops', () => {
+  it('trusts no proxy unless told to, so X-Forwarded-For cannot be spoofed by default', () => {
+    expect(loadConfig(required).trustProxy).toBe(0);
+  });
+
+  it('reads the number of proxies in front of the API', () => {
+    expect(loadConfig({ ...required, TRUST_PROXY: '1' }).trustProxy).toBe(1);
+  });
+
+  it('rejects a negative or non-numeric value', () => {
+    expect(() => loadConfig({ ...required, TRUST_PROXY: '-1' })).toThrow(/TRUST_PROXY/);
+    expect(() => loadConfig({ ...required, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/);
+  });
+});

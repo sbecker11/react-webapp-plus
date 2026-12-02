@@ -31,6 +31,8 @@ const envSchema = z.object({
   SMTP_PASS: optionalString,
   MAIL_FROM: z.string().min(1).default('React Webapp Starter <no-reply@localhost>'),
   GOOGLE_CLIENT_ID: optionalString,
+  COOKIE_SECURE: optionalString.pipe(z.enum(['true', 'false']).optional()),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 export interface Config {
@@ -45,8 +47,17 @@ export interface Config {
   mailFrom: string;
   /** Absent means Sign in with Google is switched off. */
   googleClientId?: string;
-  /** Session cookie is HTTPS-only in production. */
+  /**
+   * Session cookie is HTTPS-only. On in production, off otherwise; COOKIE_SECURE overrides,
+   * for a production build served over plain HTTP (the local Docker run).
+   */
   cookieSecure: boolean;
+  /**
+   * How many reverse proxies sit in front of the API. 0 means none: the client address is the
+   * socket's. With N, Express takes it from the last N X-Forwarded-For entries instead, which
+   * is what rate limiting keys on. Never set it higher than the real number of proxies.
+   */
+  trustProxy: number;
   /** Off in tests so they can hit auth endpoints freely. */
   rateLimitAuth: boolean;
 }
@@ -68,7 +79,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     smtp: { host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER, pass: e.SMTP_PASS },
     mailFrom: e.MAIL_FROM,
     googleClientId: e.GOOGLE_CLIENT_ID,
-    cookieSecure: e.NODE_ENV === 'production',
+    cookieSecure: e.COOKIE_SECURE ? e.COOKIE_SECURE === 'true' : e.NODE_ENV === 'production',
+    trustProxy: e.TRUST_PROXY,
     rateLimitAuth: e.NODE_ENV !== 'test',
   };
 }

@@ -1,5 +1,20 @@
 name: react-webapp-starter
 
+# Two ways to run:
+#   docker compose up -d                 -> db + mail only; run the app with `npm run dev`
+#   docker compose --profile app up -d   -> db + mail + the app itself in containers,
+#                                           at http://localhost:8080
+
+# The API image, shared by the "migrate" and "api" services.
+x-api-image: &api-image
+  image: react-webapp-starter-api
+  build:
+    context: .
+    dockerfile: server/Dockerfile
+
+# Inside the Compose network, services reach each other by service name ("db", "mail").
+x-api-database-url: &api-database-url postgres://postgres:postgres@db:5432/starter
+
 services:
   db:
     image: postgres:16-alpine
@@ -27,6 +42,61 @@ services:
     ports:
       - "${SMTP_PORT:-1025}:1025"
       - "${MAILPIT_UI_PORT:-8025}:8025"
+
+  # ---- profile "app": the application itself, built into images ----------------
+
+  # One-shot job: applies pending migrations, then exits. In production the API does
+  # not migrate on start, so schema changes are an explicit, ordered deploy step.
+  migrate:
+    <<: *api-image
+    profiles: ["app"]
+    command: ["node", "server/dist/migrate-cli.js"]
+    environment:
+      DATABASE_URL: *api-database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *api-image
+    profiles: ["app"]
+    environment:
+      NODE_ENV: production
+      API_PORT: 3000
+      DATABASE_URL: *api-database-url
+      # Links in emails point at the web container's published port.
+      APP_URL: "http://localhost:${WEB_PORT:-8080}"
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      # nginx is the one proxy in front of the API.
+      TRUST_PROXY: 1
+      # This local run is plain HTTP. Behind HTTPS, remove this line (production default is true).
+      COOKIE_SECURE: "false"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mail:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    # Not published to the host: the browser reaches it only through "web", same-origin.
+
+  web:
+    profiles: ["app"]
+    image: react-webapp-starter-web
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
 
 # Inline, so nothing is bind-mounted from the host and Docker file sharing is not needed.
 configs:

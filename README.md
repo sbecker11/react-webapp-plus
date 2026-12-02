@@ -9,6 +9,29 @@ dark themes.
 
 ## Run it
 
+There are two ways to run the app. Both use the same `docker-compose.yml`, the same PostgreSQL
+database and the same mail catcher; they differ in where the app's own code runs.
+
+| | 1. Development | 2. Everything in Docker |
+|---|---|---|
+| Start | `npm run services:up` then `npm run dev` | `npm run app:up` |
+| Stop | Ctrl-C, then `npm run services:down` | `npm run app:down` |
+| App URL | http://localhost:5173 | http://localhost:8080 |
+| Use it for | Day-to-day coding | Checking the production build before it ships |
+| App code runs | On your machine, from source | In containers, from built images |
+| After a code change | Reloads by itself | Run `npm run app:up` again to rebuild |
+| Needs on your machine | Node 22.12+ and Docker | Docker only |
+| Web server | Vite dev server | nginx serving the built files |
+| API | `tsx watch`, `NODE_ENV=development`, on port 3000 | Compiled JS, `NODE_ENV=production`, not reachable from the host |
+| Migrations | Applied by the API when it starts | Applied by a one-shot `migrate` container before the API starts |
+| Settings come from | `.env` | `docker-compose.yml` (see below) |
+
+In both, password-reset emails land in the mail catcher at http://localhost:8025, and the
+browser talks to one origin that forwards `/api` to Express — Vite's proxy in the first, nginx
+in the second — so there is no CORS setup.
+
+### 1. Development: database and mail in Docker, app on your machine
+
 Needs Node 22.12+ and Docker. With nvm, `nvm use` picks the version from `.nvmrc`.
 
 ```bash
@@ -20,9 +43,68 @@ npm run dev
 
 - App: http://localhost:5173
 - API: http://localhost:3000/api/health
-- Mail catcher (password-reset emails land here): http://localhost:8025
+- Mail catcher: http://localhost:8025
 
-The API applies database migrations on start in development.
+`npm run services:up` is `docker compose up -d --wait`: it starts only the `db` and `mail`
+services. `npm run dev` then runs the API and the Vite dev server side by side from source,
+and both restart or hot-reload when a file changes. The API applies database migrations on
+start.
+
+### 2. Everything in Docker: the production build
+
+Needs only Docker. No `.env` and no `npm install`.
+
+```bash
+npm run app:up
+```
+
+- App: http://localhost:8080
+- Mail catcher: http://localhost:8025
+
+Without npm, the same thing is `docker compose --profile app up -d --build --wait`.
+
+This builds two images and starts three more services on top of `db` and `mail`. They sit
+behind a Compose profile named `app`, which is why a plain `docker compose up` does not start
+them.
+
+| Service | Image built from | What it does |
+|---|---|---|
+| `migrate` | `server/Dockerfile` | Applies pending migrations, then exits |
+| `api` | `server/Dockerfile` | Express, compiled, running as a non-root user |
+| `web` | `client/Dockerfile` | nginx: serves the built React app, forwards `/api` to `api` |
+
+Start order is enforced: `db` healthy → `migrate` finished → `api` healthy → `web`.
+
+Things that differ from development, on purpose:
+
+- **Settings are in `docker-compose.yml`**, under `api: environment:`, not in `.env`. Inside
+  the Compose network the database host is `db` and the mail host is `mail`, not `localhost`.
+  A few values are still read from `.env` or your shell if present: `GOOGLE_CLIENT_ID`,
+  `WEB_PORT` (default 8080), and the published ports for `db` and `mail`.
+- **Migrations are a separate step.** A production API does not change the schema when it
+  starts; `migrate` does it once, first.
+- **The API has no published port.** The only way in is through `web`.
+- **`COOKIE_SECURE=false` is set** because this run is plain HTTP on your machine. On a real
+  deployment behind HTTPS, remove that line; a production build defaults to secure cookies.
+- **`TRUST_PROXY=1` is set** because nginx sits in front of the API, so rate limiting counts
+  each visitor rather than nginx.
+
+Useful while it runs:
+
+```bash
+docker compose --profile app ps          # what is up
+docker compose --profile app logs -f api # follow the API's output
+```
+
+### Using both
+
+The two share one database volume, so an account created in one exists in the other. They
+can run at the same time (different ports), but `npm run app:down` and
+`npm run services:down` each stop `db` and `mail` too, which the other is using. Neither
+deletes data; `docker compose --profile app down -v` does.
+
+To sign in with Google under configuration 2, add `http://localhost:8080` to the OAuth
+client's authorized JavaScript origins as well.
 
 ## Test it
 
@@ -70,6 +152,10 @@ server/src
   security/     password hashing, token generation
   mail/         mailer interface, SMTP implementation, email templates
   migrations/   (../migrations) versioned SQL files, applied in name order
+docker-compose.yml     db + mail always; migrate, api, web under the "app" profile
+server/Dockerfile      API image (also used by the migrate job)
+client/Dockerfile      builds the React app, serves it with nginx
+client/nginx.conf      static files, /api proxy, client-side-routing fallback
 ```
 
 ## API
@@ -93,8 +179,8 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 
 - **Sessions are opaque tokens in an httpOnly cookie**, stored hashed in PostgreSQL, rather than
   JWTs. Logout and password reset can then revoke sessions immediately.
-- **Dev requests are same-origin.** Vite proxies `/api` to Express, so there is no CORS setup and
-  the cookie just works. `sameSite=lax` is the CSRF defence.
+- **Requests are same-origin.** Vite (development) or nginx (Docker) proxies `/api` to Express,
+  so there is no CORS setup and the cookie just works. `sameSite=lax` is the CSRF defence.
 - **The server returns error codes; the client owns all wording.** That keeps translation in one
   place.
 - **Dependencies are passed in.** `createApp` and `createAuthService` take their mailer, Google

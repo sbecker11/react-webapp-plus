@@ -1,0 +1,9 @@
+# Keep the build context small and keep local-only files out of images.
+.git
+**/node_modules
+**/dist
+coverage
+.env
+.env.local
+*.log
+.DS_Store

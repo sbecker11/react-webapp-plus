@@ -10,13 +10,15 @@ import { SUPPORTED_LOCALES, type AuthService } from './services/auth.js';
 
 export interface AppDeps {
   auth: AuthService;
-  config: Pick<Config, 'cookieSecure' | 'rateLimitAuth' | 'googleClientId'>;
+  config: Pick<Config, 'cookieSecure' | 'rateLimitAuth' | 'googleClientId' | 'trustProxy'>;
 }
 
 /** Builds the Express app from its dependencies. No I/O happens here, so tests can call it freely. */
 export function createApp({ auth, config }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
+  // Behind a reverse proxy, req.ip must be the real client, or rate limiting sees one address.
+  app.set('trust proxy', config.trustProxy);
   app.use(helmet());
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
