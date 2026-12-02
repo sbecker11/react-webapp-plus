@@ -1,0 +1,102 @@
+{
+  "app": {
+    "name": "React Webapp Starter"
+  },
+  "nav": {
+    "main": "Main",
+    "skip": "Skip to content",
+    "home": "Home",
+    "login": "Log in",
+    "register": "Register",
+    "profile": "Profile",
+    "logout": "Log out",
+    "language": "Language"
+  },
+  "languages": {
+    "en": "English",
+    "es": "Español"
+  },
+  "common": {
+    "loading": "Loading…",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "There is nothing at this address.",
+    "backHome": "Back to home"
+  },
+  "home": {
+    "title": "Welcome",
+    "intro": "A small, complete starting point: accounts, sign-in, profiles and password reset.",
+    "welcomeBack": "Welcome back, {{name}}.",
+    "getStarted": "Create an account",
+    "haveAccount": "I already have an account",
+    "goToProfile": "Go to your profile"
+  },
+  "register": {
+    "title": "Create your account",
+    "submit": "Create account",
+    "haveAccount": "Already registered?",
+    "loginLink": "Log in"
+  },
+  "login": {
+    "title": "Log in",
+    "submit": "Log in",
+    "forgot": "Forgot your password?",
+    "noAccount": "New here?",
+    "registerLink": "Create an account"
+  },
+  "google": {
+    "or": "or",
+    "notConfigured": "Google sign-in is not set up for this app yet.",
+    "loadFailed": "Google sign-in could not be loaded."
+  },
+  "fields": {
+    "displayName": "Name",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "language": "Language",
+    "passwordHint": "At least 8 characters."
+  },
+  "profile": {
+    "title": "Your profile",
+    "memberSince": "Member since",
+    "signInMethods": "Sign-in methods",
+    "methodPassword": "Email and password",
+    "methodGoogle": "Google",
+    "save": "Save changes",
+    "saved": "Your changes were saved."
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "intro": "Enter your email and we will send a link to choose a new password.",
+    "submit": "Send reset link",
+    "sent": "If an account exists for that email, a reset link is on its way.",
+    "backToLogin": "Back to log in"
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "submit": "Set new password",
+    "done": "Your password was changed. You can log in now.",
+    "missingToken": "This reset link is incomplete.",
+    "requestNew": "Request a new link"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "passwordLength": "Use at least 8 characters.",
+    "passwordMismatch": "The passwords do not match."
+  },
+  "errors": {
+    "invalid_credentials": "That email and password do not match.",
+    "email_taken": "An account with that email already exists.",
+    "validation_error": "Some fields are not valid. Check them and try again.",
+    "reset_token_invalid": "This reset link has expired or was already used.",
+    "google_token_invalid": "Google sign-in failed. Try again.",
+    "google_email_unverified": "The email on that Google account is not verified.",
+    "google_not_configured": "Google sign-in is not set up for this app yet.",
+    "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+    "unauthenticated": "Log in to continue.",
+    "network": "Could not reach the server. Check your connection.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

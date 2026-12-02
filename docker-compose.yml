@@ -1,0 +1,39 @@
+name: react-webapp-starter
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: starter
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    configs:
+      # Runs once, on first start with an empty volume.
+      - source: create-test-db
+        target: /docker-entrypoint-initdb.d/01-create-test-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d starter"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Local mail catcher. Nothing leaves your machine; read mail at http://localhost:8025
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "${SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+# Inline, so nothing is bind-mounted from the host and Docker file sharing is not needed.
+configs:
+  create-test-db:
+    content: |
+      -- Separate database for the server's integration tests, so tests never touch dev data.
+      CREATE DATABASE starter_test;
+
+volumes:
+  db-data:

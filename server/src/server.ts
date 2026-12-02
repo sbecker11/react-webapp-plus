@@ -1,0 +1,37 @@
+import { createApp } from './app.js';
+import { loadConfig } from './config.js';
+import { createPool } from './db.js';
+import { createGoogleVerifier } from './google.js';
+import { createSmtpMailer } from './mail/mailer.js';
+import { migrate } from './migrate.js';
+import { createAuthService } from './services/auth.js';
+
+// Composition root: the only place that reads the environment and wires real dependencies.
+const config = loadConfig();
+const pool = createPool(config.databaseUrl);
+
+// Convenience for local work. In production, run `npm run db:migrate` as a deploy step instead.
+if (config.nodeEnv !== 'production') {
+  const ran = await migrate(pool);
+  if (ran.length) console.log(`Applied migrations: ${ran.join(', ')}`);
+}
+
+const auth = createAuthService({
+  pool,
+  mailer: createSmtpMailer(config),
+  verifyGoogle: config.googleClientId ? createGoogleVerifier(config.googleClientId) : null,
+  config,
+});
+
+const server = createApp({ auth, config }).listen(config.port, () => {
+  console.log(`API listening on http://localhost:${config.port}`);
+  if (!config.googleClientId) console.log('Sign in with Google is off (GOOGLE_CLIENT_ID is empty).');
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    server.close(() => {
+      void pool.end().then(() => process.exit(0));
+    });
+  });
+}
