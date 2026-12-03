@@ -1,4 +1,4 @@
-# CLAUDE.md — react-webapp-starter
+# CLAUDE.md — react-webapp-plus
 
 Instructions for any AI agent working in this repository. Read this before changing code.
 
@@ -107,7 +107,7 @@ the same commit and say why.
 
 ## Testing
 
-- **Server:** Vitest + supertest against a real PostgreSQL database (`starter_test`). Only mail
+- **Server:** Vitest + supertest against a real PostgreSQL database (`plus_test`). Only mail
   and Google's token check are faked — see `server/test/helpers.ts`. Tests truncate tables
   before each case and run one file at a time.
 - **Client:** Vitest + React Testing Library in jsdom. `src/test/helpers.tsx` mounts the whole

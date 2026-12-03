@@ -29,7 +29,7 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   SMTP_USER: optionalString,
   SMTP_PASS: optionalString,
-  MAIL_FROM: z.string().min(1).default('React Webapp Starter <no-reply@localhost>'),
+  MAIL_FROM: z.string().min(1).default('React Webapp Plus <no-reply@localhost>'),
   GOOGLE_CLIENT_ID: optionalString,
   COOKIE_SECURE: optionalString.pipe(z.enum(['true', 'false']).optional()),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),

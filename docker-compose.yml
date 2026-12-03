@@ -1,4 +1,4 @@
-name: react-webapp-starter
+name: react-webapp-plus
 
 # Two ways to run:
 #   docker compose up -d                 -> db + mail only; run the app with `npm run dev`
@@ -7,13 +7,13 @@ name: react-webapp-starter
 
 # The API image, shared by the "migrate" and "api" services.
 x-api-image: &api-image
-  image: react-webapp-starter-api
+  image: react-webapp-plus-api
   build:
     context: .
     dockerfile: server/Dockerfile
 
 # Inside the Compose network, services reach each other by service name ("db", "mail").
-x-api-database-url: &api-database-url postgres://postgres:postgres@db:5432/starter
+x-api-database-url: &api-database-url postgres://postgres:postgres@db:5432/plus
 
 services:
   db:
@@ -21,7 +21,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: starter
+      POSTGRES_DB: plus
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -31,7 +31,7 @@ services:
       - source: create-test-db
         target: /docker-entrypoint-initdb.d/01-create-test-db.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d starter"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d plus"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -88,7 +88,7 @@ services:
 
   web:
     profiles: ["app"]
-    image: react-webapp-starter-web
+    image: react-webapp-plus-web
     build:
       context: .
       dockerfile: client/Dockerfile
@@ -103,7 +103,7 @@ configs:
   create-test-db:
     content: |
       -- Separate database for the server's integration tests, so tests never touch dev data.
-      CREATE DATABASE starter_test;
+      CREATE DATABASE plus_test;
 
 volumes:
   db-data:

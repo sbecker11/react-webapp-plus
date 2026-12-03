@@ -1,4 +1,4 @@
-# react-webapp-starter
+# react-webapp-plus
 
 A small full-stack starting point: React + TypeScript (Vite), Express, PostgreSQL in Docker
 Compose, tests on both sides.
@@ -113,7 +113,7 @@ npm run typecheck
 npm test
 ```
 
-Server tests use the `starter_test` database in the Compose PostgreSQL, so run
+Server tests use the `plus_test` database in the Compose PostgreSQL, so run
 `npm run services:up` first. Client tests need nothing running.
 
 ## Turn on Sign in with Google
