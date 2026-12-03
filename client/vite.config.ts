@@ -1,6 +1,7 @@
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import react from '@vitejs/plugin-react';
-import { loadEnv, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -36,9 +37,27 @@ function openWhenApiAnswers(apiUrl: string): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+/**
+ * The shared root .env, with anything set in the shell taking priority. Read only to learn
+ * ports.
+ *
+ * Not Vite's own loadEnv: that also takes NODE_ENV from the file. The file says
+ * NODE_ENV=development, which is meant for the API, and with it `vite build` bundled
+ * React's development build: nearly twice the size, and slower in the browser.
+ */
+function rootEnv(): Record<string, string | undefined> {
+  let file: Record<string, string | undefined> = {};
+  try {
+    file = parseEnv(readFileSync(new URL('../.env', import.meta.url), 'utf8'));
+  } catch {
+    // No .env yet: the defaults apply.
+  }
+  return { ...file, ...process.env };
+}
+
+export default defineConfig(() => {
   // Read the shared root .env only to learn which port the API listens on.
-  const env = loadEnv(mode, fileURLToPath(new URL('..', import.meta.url)), '');
+  const env = rootEnv();
   const apiPort = env.API_PORT || '3000';
 
   return {
@@ -55,7 +74,7 @@ export default defineConfig(({ mode }) => {
       setupFiles: './src/test/setup.ts',
       // `npm test` runs with --coverage: a table in the terminal, and pages in coverage/.
       coverage: {
-        provider: 'v8',
+        provider: 'v8' as const,
         // Every source file counts, including ones no test touches (they show as 0%).
         include: ['src/**/*.{ts,tsx}'],
         exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts'],

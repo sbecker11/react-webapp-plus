@@ -15,6 +15,9 @@ Sign in with Google. It is a starting point to build features on.
   The session cookie is named `plus_sid` for the same reason: cookies ignore the port.
 - One `.env` at the root configures both sides. `.env.example` documents every variable.
   (The containerised run takes its settings from `docker-compose.yml` instead.)
+- `client/vite.config.ts` reads that `.env` itself, for the ports only. Do not switch it to
+  Vite's `loadEnv`: that copies `NODE_ENV=development` from the file into `vite build`, which
+  then ships React's development build (about 500 kB instead of under 300 kB).
 
 ## Commands
 
