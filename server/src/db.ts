@@ -46,3 +46,31 @@ export async function withTransaction<T>(
 export function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505';
 }
+
+/** Node's codes for "nothing answered at that address". */
+const NO_ANSWER = new Set(['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'EHOSTUNREACH']);
+
+/**
+ * True when a query failed because no database answered at all: it is stopped, or the
+ * address is wrong. `localhost` is two addresses, so Node reports one error that holds an
+ * error per address, and some callers wrap a failure as a `cause`; both are looked into.
+ */
+export function isDatabaseUnreachable(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code, errors, cause } = error as { code?: unknown; errors?: unknown; cause?: unknown };
+  return (
+    (typeof code === 'string' && NO_ANSWER.has(code)) ||
+    (Array.isArray(errors) && errors.some(isDatabaseUnreachable)) ||
+    isDatabaseUnreachable(cause)
+  );
+}
+
+/** The "host:port" of a connection string, for messages. Never the user name or password. */
+export function databaseAddress(connectionString: string): string {
+  try {
+    const url = new URL(connectionString);
+    return `${url.hostname}:${url.port || 5432}`;
+  } catch {
+    return 'the configured address';
+  }
+}

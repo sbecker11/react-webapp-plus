@@ -1,6 +1,6 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
-import { createPool } from './db.js';
+import { createPool, databaseAddress, isDatabaseUnreachable } from './db.js';
 import { createGoogleVerifier } from './google.js';
 import { createHealthCheck } from './health.js';
 import { createSmtpMailer } from './mail/mailer.js';
@@ -11,9 +11,19 @@ import { createAuthService } from './services/auth.js';
 const config = loadConfig();
 const pool = createPool(config.databaseUrl);
 
+/** With no database there is nothing to serve: say so in one line instead of a stack trace. */
+function stopWithoutDatabase(error: unknown): never {
+  if (!isDatabaseUnreachable(error)) throw error;
+  console.error(
+    `The API did not start: no database answered at ${databaseAddress(config.databaseUrl)}. ` +
+      'Start it with `npm run services:up`, then restart `npm run dev`.',
+  );
+  process.exit(1);
+}
+
 // Convenience for local work. In production, run `npm run db:migrate` as a deploy step instead.
 if (config.nodeEnv !== 'production') {
-  const ran = await migrate(pool);
+  const ran = await migrate(pool).catch(stopWithoutDatabase);
   if (ran.length) console.log(`Applied migrations: ${ran.join(', ')}`);
 }
 

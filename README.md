@@ -57,7 +57,8 @@ npm run dev
 `npm run services:up` is `docker compose up -d --wait`: it starts only the `db` and `mail`
 services. `npm run dev` then runs the API and the Vite dev server side by side from source,
 and both restart or hot-reload when a file changes. The API applies database migrations on
-start.
+start. If no database answers then, the API prints one line saying so and stops, instead of
+a stack trace: run `npm run services:up` and restart `npm run dev`.
 
 ### 2. Everything in Docker: the production build
 
