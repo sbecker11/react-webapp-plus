@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
@@ -11,8 +12,18 @@ export function ProtectedRoute() {
   const { status, user } = useAuth();
   const location = useLocation();
 
+  // Did this page have a signed-in user at some point? If so and the user is now gone,
+  // they logged out while here, and the right place to send them is home, not the login form.
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (user) wasSignedIn.current = true;
+  }, [user]);
+
   if (status === 'loading') return <p className="muted">{t('common.loading')}</p>;
-  // Remember where the visitor was headed so login can send them back.
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!user) {
+    if (wasSignedIn.current) return <Navigate to="/" replace />;
+    // Arrived signed out: remember where the visitor was headed so login can send them back.
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
   return <Outlet />;
 }

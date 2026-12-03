@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { AuthService } from '../services/auth.js';
-import { currentUser, requireUser } from './session.js';
+import { currentUser, readSessionToken, requireUser } from './session.js';
 import { parse, profileSchema } from './validation.js';
 
 /** The signed-in user's own profile. Every route here requires a session. */
@@ -13,7 +13,9 @@ export function meRoutes(auth: AuthService): Router {
   });
 
   router.patch('/', async (req, res) => {
-    const user = await auth.updateProfile(currentUser(res).id, parse(profileSchema, req.body));
+    const changes = parse(profileSchema, req.body);
+    // requireUser has already accepted this token, so it is present.
+    const user = await auth.updateProfile(currentUser(res).id, changes, readSessionToken(req) ?? '');
     res.json({ user });
   });
 

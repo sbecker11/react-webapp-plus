@@ -20,7 +20,12 @@
     "loading": "Cargando…",
     "notFoundTitle": "Página no encontrada",
     "notFoundBody": "No hay nada en esta dirección.",
-    "backHome": "Volver al inicio"
+    "backHome": "Volver al inicio",
+    "cancel": "Cancelar"
+  },
+  "logout": {
+    "confirmTitle": "¿Cerrar sesión?",
+    "confirmBody": "Tendrás que volver a iniciar sesión para ver tu perfil."
   },
   "home": {
     "title": "Te damos la bienvenida",
@@ -53,6 +58,7 @@
     "email": "Correo electrónico",
     "password": "Contraseña",
     "newPassword": "Nueva contraseña",
+    "currentPassword": "Contraseña actual",
     "confirmPassword": "Confirma la nueva contraseña",
     "language": "Idioma",
     "passwordHint": "Al menos 8 caracteres."
@@ -64,7 +70,17 @@
     "methodPassword": "Correo y contraseña",
     "methodGoogle": "Google",
     "save": "Guardar cambios",
-    "saved": "Se guardaron tus cambios."
+    "saved": "Se guardaron tus cambios.",
+    "savedSignedOut": "Se guardaron tus cambios. Se cerró la sesión en los demás dispositivos.",
+    "newPasswordHint": "Al menos 8 caracteres. Déjalo en blanco para conservar tu contraseña actual.",
+    "currentPasswordHint": "Solo hace falta para cambiar tu correo o tu contraseña.",
+    "googleOnly": "Inicias sesión con Google, así que esta cuenta no tiene contraseña. Para cambiar tu correo o añadir una contraseña, primero crea una.",
+    "googleOnlyLink": "Crear una contraseña por correo",
+    "appearance": "Apariencia",
+    "darkTheme": "Tema oscuro",
+    "lightTheme": "Tema claro",
+    "switchToDark": "Cambiar al tema oscuro",
+    "switchToLight": "Cambiar al tema claro"
   },
   "forgot": {
     "title": "Restablece tu contraseña",
@@ -89,6 +105,7 @@
   "errors": {
     "invalid_credentials": "El correo y la contraseña no coinciden.",
     "email_taken": "Ya existe una cuenta con ese correo.",
+    "wrong_current_password": "Esa no es tu contraseña actual.",
     "validation_error": "Algunos campos no son válidos. Revísalos e inténtalo de nuevo.",
     "reset_token_invalid": "Este enlace caducó o ya se usó.",
     "google_token_invalid": "Falló el inicio de sesión con Google. Inténtalo de nuevo.",

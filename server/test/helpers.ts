@@ -67,6 +67,12 @@ export const alice = {
   displayName: 'Alice Example',
 };
 
+export const bob = {
+  email: 'bob@example.test',
+  password: 'staple-battery-horse',
+  displayName: 'Bob Example',
+};
+
 /** Pulls the reset token out of the link in a captured email. */
 export function resetTokenFrom(message: MailMessage): string {
   const match = /reset-password\?token=([\w-]+)/.exec(message.text);

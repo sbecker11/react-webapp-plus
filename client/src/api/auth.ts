@@ -55,10 +55,17 @@ export async function logout(): Promise<void> {
   await api<void>('/auth/logout', { method: 'POST' });
 }
 
-export async function updateProfile(changes: {
+/** Whatever is left out keeps its saved value. */
+export interface ProfileChanges {
   displayName?: string;
   locale?: Locale;
-}): Promise<User> {
+  email?: string;
+  newPassword?: string;
+  /** Required by the server whenever email or newPassword is sent. */
+  currentPassword?: string;
+}
+
+export async function updateProfile(changes: ProfileChanges): Promise<User> {
   return (await api<UserResponse>('/me', { method: 'PATCH', body: changes })).user;
 }
 

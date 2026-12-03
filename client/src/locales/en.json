@@ -20,7 +20,12 @@
     "loading": "Loading…",
     "notFoundTitle": "Page not found",
     "notFoundBody": "There is nothing at this address.",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "cancel": "Cancel"
+  },
+  "logout": {
+    "confirmTitle": "Log out?",
+    "confirmBody": "You will need to log in again to see your profile."
   },
   "home": {
     "title": "Welcome",
@@ -53,6 +58,7 @@
     "email": "Email",
     "password": "Password",
     "newPassword": "New password",
+    "currentPassword": "Current password",
     "confirmPassword": "Confirm new password",
     "language": "Language",
     "passwordHint": "At least 8 characters."
@@ -64,7 +70,17 @@
     "methodPassword": "Email and password",
     "methodGoogle": "Google",
     "save": "Save changes",
-    "saved": "Your changes were saved."
+    "saved": "Your changes were saved.",
+    "savedSignedOut": "Your changes were saved. Other devices were signed out.",
+    "newPasswordHint": "At least 8 characters. Leave blank to keep your current password.",
+    "currentPasswordHint": "Needed only to change your email or password.",
+    "googleOnly": "You sign in with Google, so this account has no password. To change your email or add a password, set one first.",
+    "googleOnlyLink": "Set a password by email",
+    "appearance": "Appearance",
+    "darkTheme": "Dark theme",
+    "lightTheme": "Light theme",
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme"
   },
   "forgot": {
     "title": "Reset your password",
@@ -89,6 +105,7 @@
   "errors": {
     "invalid_credentials": "That email and password do not match.",
     "email_taken": "An account with that email already exists.",
+    "wrong_current_password": "That is not your current password.",
     "validation_error": "Some fields are not valid. Check them and try again.",
     "reset_token_invalid": "This reset link has expired or was already used.",
     "google_token_invalid": "Google sign-in failed. Try again.",

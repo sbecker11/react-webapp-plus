@@ -32,10 +32,21 @@ export const resetConfirmSchema = z.object({
   password,
 });
 
-export const profileSchema = z.object({
-  displayName: displayName.optional(),
-  locale: locale.optional(),
-});
+export const profileSchema = z
+  .object({
+    displayName: displayName.optional(),
+    locale: locale.optional(),
+    email: email.optional(),
+    newPassword: password.optional(),
+    currentPassword: z.string().min(1).max(200).optional(),
+  })
+  .superRefine((value, ctx) => {
+    // Changing how you sign in takes the current password: it proves who is asking.
+    const changesSignIn = value.email !== undefined || value.newPassword !== undefined;
+    if (changesSignIn && value.currentPassword === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['currentPassword'] });
+    }
+  });
 
 /** Parses a request body or throws a 400 listing which fields were rejected. */
 export function parse<T>(schema: z.ZodType<T>, data: unknown): T {

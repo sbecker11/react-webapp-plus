@@ -18,6 +18,11 @@ export function validateNewPassword(value: string): string | null {
   return value.length >= MIN_PASSWORD_LENGTH ? null : 'validation.passwordLength';
 }
 
+/** For a password the user already has: any length was once allowed, so only "not empty". */
+export function validateCurrentPassword(value: string): string | null {
+  return value ? null : 'validation.required';
+}
+
 /** True when no field has an error. */
 export function isValid(errors: Record<string, string | null>): boolean {
   return Object.values(errors).every((error) => error === null);

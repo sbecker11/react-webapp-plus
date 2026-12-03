@@ -4,8 +4,15 @@ A small full-stack starting point: React + TypeScript (Vite), Express, PostgreSQ
 Compose, tests on both sides.
 
 **Pages:** home, register, log in, profile, forgot password, reset password.
-**Also:** Sign in with Google, English and Spanish via i18next, token-based CSS with light and
-dark themes.
+**Also:** Sign in with Google, English and Spanish via i18next, token-based CSS.
+**Light and dark themes.** The app follows your system setting until you flip the
+theme switch on the profile page; that choice is saved in the browser
+(`localStorage`), not on the account.
+**Profile:** change your name, language, email and password. Changing the email or password
+asks for your current password and signs out your other devices. An account that only signs
+in with Google has no password, so it is pointed to the reset email to set one first. Save
+changes stays disabled until something differs from what is saved.
+**Log out** asks for confirmation, then returns to the home page.
 
 ## Run it
 
@@ -106,6 +113,28 @@ deletes data; `docker compose --profile app down -v` does.
 To sign in with Google under configuration 2, add `http://localhost:8080` to the OAuth
 client's authorized JavaScript origins as well.
 
+## List the users
+
+```bash
+npm run list-users
+```
+
+Prints every user's id, name, email and creation date in the terminal, oldest first. The id
+is the `users` table's primary key: it never changes, unlike the name and email. It reads
+the database named in `.env`, so `npm run services:up` must be running. There is no page or
+API route for this; it is a terminal command only.
+
+## Delete a user
+
+```bash
+npm run delete-user-email -- someone@example.com
+```
+
+Deletes the user with exactly that email (capitals do not matter), along with their sessions
+and reset links, and prints who was deleted. It does not ask for confirmation and cannot be
+undone. An email nobody has deletes nothing and exits with an error. Like `list-users`, it is
+a terminal command only and acts on the database named in `.env`.
+
 ## Test it
 
 ```bash
@@ -140,9 +169,11 @@ SMTP settings. For Gmail that is `smtp.gmail.com`, port `465`, and an app passwo
 ```
 client/src
   pages/        one file per page
-  components/   Layout, FormField, GoogleSignIn, LanguageSwitcher, Alert
+  components/   Layout, FormField, GoogleSignIn, LanguageSwitcher, Alert, ConfirmDialog,
+                ThemeSwitch
   auth/         AuthContext (who is signed in), ProtectedRoute
   api/          fetch wrapper and typed API calls
+  lib/          form validation, theme
   locales/      en.json, es.json — every user-visible string
   styles/       tokens.css (design tokens), global.css
 server/src
@@ -171,7 +202,7 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 | POST | `/api/auth/password-reset/request` | Email a reset link |
 | POST | `/api/auth/password-reset/confirm` | Set a new password with the emailed token |
 | GET | `/api/me` | Current user |
-| PATCH | `/api/me` | Update name or language |
+| PATCH | `/api/me` | Update name or language; with `currentPassword`, also email and password |
 | GET | `/api/config` | Public settings (Google client ID, languages) |
 | GET | `/api/health` | Liveness |
 
@@ -179,6 +210,9 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 
 - **Sessions are opaque tokens in an httpOnly cookie**, stored hashed in PostgreSQL, rather than
   JWTs. Logout and password reset can then revoke sessions immediately.
+- **Changing the email or password needs the current password**, not just a session, and
+  signs out every other device. A session left open on a shared computer cannot take the
+  account over.
 - **Requests are same-origin.** Vite (development) or nginx (Docker) proxies `/api` to Express,
   so there is no CORS setup and the cookie just works. `sameSite=lax` is the CSRF defence.
 - **The server returns error codes; the client owns all wording.** That keeps translation in one

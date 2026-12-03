@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { alice, createTestContext, type TestContext } from './helpers.js';
+import { alice, bob, createTestContext, type TestContext } from './helpers.js';
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -114,6 +114,134 @@ describe('profile', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ displayName: 'Alicia', locale: 'es' });
+  });
+
+  it('changes the password when the current one is right', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const res = await browser
+      .patch('/api/me')
+      .send({ currentPassword: alice.password, newPassword: 'a-brand-new-password' });
+
+    expect(res.status).toBe(200);
+    expect((await ctx.browser().post('/api/auth/login').send(alice)).status).toBe(401);
+    const withNew = await ctx
+      .browser()
+      .post('/api/auth/login')
+      .send({ email: alice.email, password: 'a-brand-new-password' });
+    expect(withNew.status).toBe(200);
+  });
+
+  it('refuses a wrong current password and then saves nothing, not even the name', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const res = await browser.patch('/api/me').send({
+      displayName: 'Mallory',
+      currentPassword: 'not-the-password',
+      newPassword: 'a-brand-new-password',
+    });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('wrong_current_password');
+    expect((await browser.get('/api/me')).body.user.displayName).toBe(alice.displayName);
+    expect((await ctx.browser().post('/api/auth/login').send(alice)).status).toBe(200);
+  });
+
+  it('needs the current password, and a new one that is long enough', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const noCurrent = await browser.patch('/api/me').send({ newPassword: 'a-brand-new-password' });
+    expect(noCurrent.status).toBe(400);
+    expect(noCurrent.body.error.fields).toHaveProperty('currentPassword');
+
+    const tooShort = await browser
+      .patch('/api/me')
+      .send({ currentPassword: alice.password, newPassword: 'short' });
+    expect(tooShort.status).toBe(400);
+    expect(tooShort.body.error.fields).toHaveProperty('newPassword');
+  });
+
+  it('changes the email when the current password is right, and logs in with it afterwards', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const res = await browser
+      .patch('/api/me')
+      .send({ email: '  Alice.New@Example.Test ', currentPassword: alice.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.email).toBe('alice.new@example.test');
+    expect((await ctx.browser().post('/api/auth/login').send(alice)).status).toBe(401);
+    const withNewEmail = await ctx
+      .browser()
+      .post('/api/auth/login')
+      .send({ email: 'alice.new@example.test', password: alice.password });
+    expect(withNewEmail.status).toBe(200);
+  });
+
+  it('will not change the email without the current password', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const missing = await browser.patch('/api/me').send({ email: 'mallory@example.test' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error.fields).toHaveProperty('currentPassword');
+
+    const wrong = await browser
+      .patch('/api/me')
+      .send({ email: 'mallory@example.test', currentPassword: 'not-the-password' });
+    expect(wrong.status).toBe(403);
+    expect(wrong.body.error.code).toBe('wrong_current_password');
+
+    expect((await browser.get('/api/me')).body.user.email).toBe(alice.email);
+  });
+
+  it('refuses an email that belongs to someone else, and then saves nothing', async () => {
+    await ctx.browser().post('/api/auth/register').send(bob);
+    const laptop = ctx.browser();
+    await laptop.post('/api/auth/register').send(alice);
+    const phone = ctx.browser();
+    await phone.post('/api/auth/login').send(alice);
+
+    const res = await laptop
+      .patch('/api/me')
+      .send({ displayName: 'Alicia', email: bob.email, currentPassword: alice.password });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('email_taken');
+    const me = (await laptop.get('/api/me')).body.user;
+    expect(me).toMatchObject({ email: alice.email, displayName: alice.displayName });
+    // Nothing was saved, so the other device was not signed out either.
+    expect((await phone.get('/api/me')).status).toBe(200);
+  });
+
+  it('signs out other devices on a password or email change, but not the one that made it', async () => {
+    for (const change of [{ newPassword: 'a-brand-new-password' }, { email: 'alice.new@example.test' }]) {
+      await ctx.reset();
+      const laptop = ctx.browser();
+      await laptop.post('/api/auth/register').send(alice);
+      const phone = ctx.browser();
+      await phone.post('/api/auth/login').send(alice);
+
+      await laptop.patch('/api/me').send({ ...change, currentPassword: alice.password });
+
+      expect((await laptop.get('/api/me')).status).toBe(200);
+      expect((await phone.get('/api/me')).status).toBe(401);
+    }
+  });
+
+  it('leaves other devices signed in when only the name or language changes', async () => {
+    const laptop = ctx.browser();
+    await laptop.post('/api/auth/register').send(alice);
+    const phone = ctx.browser();
+    await phone.post('/api/auth/login').send(alice);
+
+    await laptop.patch('/api/me').send({ displayName: 'Alicia', locale: 'es' });
+
+    expect((await phone.get('/api/me')).body.user.displayName).toBe('Alicia');
   });
 
   it('rejects an unsupported language', async () => {

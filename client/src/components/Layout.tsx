@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { ConfirmDialog } from './ConfirmDialog';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 /** The frame around every page: header, navigation, language switcher. */
@@ -10,14 +11,22 @@ export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const appName = t('app.name');
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     document.title = appName;
   }, [appName]);
 
-  async function onLogout() {
-    await logout();
-    navigate('/');
+  async function onConfirmLogout() {
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/');
+    } finally {
+      setLoggingOut(false);
+      setConfirmingLogout(false);
+    }
   }
 
   return (
@@ -37,7 +46,7 @@ export function Layout() {
             {user ? (
               <>
                 <NavLink to="/profile">{t('nav.profile')}</NavLink>
-                <button type="button" className="btn-link" onClick={() => void onLogout()}>
+                <button type="button" className="btn-link" onClick={() => setConfirmingLogout(true)}>
                   {t('nav.logout')}
                 </button>
               </>
@@ -54,6 +63,18 @@ export function Layout() {
       <main id="main" className="container">
         <Outlet />
       </main>
+      {confirmingLogout && (
+        <ConfirmDialog
+          title={t('logout.confirmTitle')}
+          confirmLabel={t('nav.logout')}
+          cancelLabel={t('common.cancel')}
+          busy={loggingOut}
+          onConfirm={() => void onConfirmLogout()}
+          onCancel={() => setConfirmingLogout(false)}
+        >
+          {t('logout.confirmBody')}
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

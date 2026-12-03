@@ -124,11 +124,58 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
       return row ? toUser(row) : null;
     },
 
+    /**
+     * Saves whichever profile values are given. Changing the email or password needs the
+     * current password and signs out every other device.
+     * `sessionToken` is the session making the request: it is the one that stays signed in.
+     */
     async updateProfile(
       userId: string,
-      changes: { displayName?: string; locale?: Locale },
+      changes: {
+        displayName?: string;
+        locale?: Locale;
+        email?: string;
+        newPassword?: string;
+        currentPassword?: string;
+      },
+      sessionToken: string,
     ): Promise<User> {
-      return toUser(await users.updateUserProfile(pool, userId, changes));
+      const changesSignIn = changes.email !== undefined || changes.newPassword !== undefined;
+      let passwordHash: string | undefined;
+      if (changesSignIn) {
+        // A session alone is not enough here: a borrowed or stolen session must not be
+        // able to take the account over by changing its email or password.
+        // A Google-only account has no password to confirm with, so it cannot do this
+        // until its owner sets one through the reset email.
+        const row = await users.findUserById(pool, userId);
+        const ok = row?.password_hash
+          ? await verifyPassword(changes.currentPassword ?? '', row.password_hash)
+          : false;
+        if (!ok) throw new AppError(403, 'wrong_current_password');
+        if (changes.newPassword !== undefined) passwordHash = await hashPassword(changes.newPassword);
+      }
+
+      try {
+        // One transaction: if the email turns out to be taken, nothing at all is saved.
+        const row = await withTransaction(pool, async (tx) => {
+          const updated = await users.updateUserProfile(tx, userId, {
+            displayName: changes.displayName,
+            locale: changes.locale,
+            email: changes.email,
+            passwordHash,
+          });
+          if (changesSignIn) {
+            await sessions.deleteOtherSessionsForUser(tx, userId, hashToken(sessionToken));
+            // A reset link already sent, perhaps to the old address, must stop working.
+            await resetTokens.invalidateResetTokensForUser(tx, userId);
+          }
+          return updated;
+        });
+        return toUser(row);
+      } catch (error) {
+        if (isUniqueViolation(error)) throw new AppError(409, 'email_taken');
+        throw error;
+      }
     },
 
     /** Always resolves the same way, whether or not the email is registered. */

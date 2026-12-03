@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as authApi from '../api/auth';
-import type { User } from '../api/auth';
+import type { ProfileChanges, User } from '../api/auth';
 import i18n, { currentLocale, type Locale } from '../i18n';
 
 interface AuthContextValue {
@@ -13,7 +13,7 @@ interface AuthContextValue {
   login(email: string, password: string): Promise<void>;
   loginWithGoogle(credential: string): Promise<void>;
   logout(): Promise<void>;
-  updateProfile(changes: { displayName?: string; locale?: Locale }): Promise<void>;
+  updateProfile(changes: ProfileChanges): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);

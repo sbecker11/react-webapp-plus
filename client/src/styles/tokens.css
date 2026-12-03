@@ -1,19 +1,28 @@
 /* Design tokens. Components use these variables, never raw colours or sizes. */
 
+/*
+ * Every colour is light-dark(light value, dark value). Which one applies is decided by
+ * color-scheme: "light dark" follows the system setting, and a choice made on the profile
+ * page (lib/theme.ts sets data-theme on <html>) pins it to one.
+ */
 :root {
-  --color-bg: #f7f8fa;
-  --color-surface: #ffffff;
-  --color-text: #1b1f24;
-  --color-text-muted: #5b6470;
-  --color-border: #d5dae1;
-  --color-primary: #1f5fbf;
-  --color-primary-hover: #184c99;
-  --color-on-primary: #ffffff;
-  --color-focus: #1f5fbf;
-  --color-error: #b3261e;
-  --color-error-bg: #fdecea;
-  --color-success: #1e6b3a;
-  --color-success-bg: #e7f5ec;
+  color-scheme: light dark;
+
+  --color-bg: light-dark(#f7f8fa, #14171b);
+  --color-surface: light-dark(#ffffff, #1d2126);
+  --color-text: light-dark(#1b1f24, #e8eaed);
+  --color-text-muted: light-dark(#5b6470, #a3acb8);
+  --color-border: light-dark(#d5dae1, #3a414a);
+  --color-primary: light-dark(#1f5fbf, #7fb0f5);
+  --color-primary-hover: light-dark(#184c99, #a3c6f8);
+  --color-on-primary: light-dark(#ffffff, #10151c);
+  --color-focus: light-dark(#1f5fbf, #7fb0f5);
+  --color-error: light-dark(#b3261e, #f2a19b);
+  --color-error-bg: light-dark(#fdecea, #3a1c1a);
+  --color-success: light-dark(#1e6b3a, #8fd3a6);
+  --color-success-bg: light-dark(#e7f5ec, #17301f);
+  /* Dims the page behind a modal dialog. */
+  --color-backdrop: rgb(0 0 0 / 55%);
 
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --text-sm: 0.875rem;
@@ -30,26 +39,17 @@
   --space-12: 3rem;
 
   --radius: 8px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 6%);
+  --shadow:
+    0 1px 2px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 40%)),
+    0 4px 12px light-dark(rgb(0 0 0 / 6%), transparent);
   --content-width: 60rem;
   --form-width: 26rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #14171b;
-    --color-surface: #1d2126;
-    --color-text: #e8eaed;
-    --color-text-muted: #a3acb8;
-    --color-border: #3a414a;
-    --color-primary: #7fb0f5;
-    --color-primary-hover: #a3c6f8;
-    --color-on-primary: #10151c;
-    --color-focus: #7fb0f5;
-    --color-error: #f2a19b;
-    --color-error-bg: #3a1c1a;
-    --color-success: #8fd3a6;
-    --color-success-bg: #17301f;
-    --shadow: 0 1px 2px rgb(0 0 0 / 40%);
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }

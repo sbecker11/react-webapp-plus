@@ -21,6 +21,8 @@ Run from the repository root.
 |---|---|
 | `npm run services:up` | Start PostgreSQL and Mailpit, wait until healthy |
 | `npm run dev` | Start API (port 3000) and web app (port 5173) with reload |
+| `npm run list-users` | Print every user's id, name, email and creation date in the terminal |
+| `npm run delete-user-email -- someone@example.com` | Delete the user with that email, and their sessions. No confirmation, no undo |
 | `npm test` | Server tests (need PostgreSQL running), then client tests |
 | `npm run typecheck` | Type-check both packages |
 | `npm run db:migrate` | Apply pending migrations to the dev database |
@@ -77,6 +79,8 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   `server/src/services/auth.ts`, and the email templates.
 - **CSS uses the tokens** in `client/src/styles/tokens.css` (`var(--color-…)`, `var(--space-…)`).
   No raw colours or pixel spacing in `global.css`. Both light and dark themes must stay readable.
+  Each colour token is `light-dark(light value, dark value)`; add both values for any new
+  colour. `lib/theme.ts` pins the theme by setting `data-theme` on `<html>`.
 - **Migrations are append-only.** Never edit a file in `server/migrations/` that has been
   applied. Add `V00N__description.sql`; files run in name order.
 - **Forms** use the `FormField` component so labels, hints and errors stay accessible.
@@ -96,10 +100,13 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   same response whether or not the email exists.
 - A reset link works once, expires, and is retired when a newer one is requested. A successful
   reset signs out every session.
+- Changing the email or password from the profile needs the current password, saves nothing
+  if it is wrong, signs out every other session, and retires any reset link already sent. A
+  session alone must never be enough; a Google-only account sets a password by email first.
 - The `User` object sent to the client never contains `password_hash` or `google_sub`.
 - Linking a Google identity to an existing password account clears that password and its
   sessions (see the comment in `loginWithGoogle`).
-- Never log passwords, tokens, or request bodies from `/api/auth`.
+- Never log passwords, tokens, or request bodies from `/api/auth` or `PATCH /api/me`.
 
 Each of these has a test in `server/test/`, except the container one, which is checked by
 running `npm run app:up`. If you change one deliberately, change its test in
@@ -115,8 +122,11 @@ the same commit and say why.
 
 ## Known gaps (not bugs — decide before building on them)
 
-- Password sign-up does not verify the email address.
+- Neither password sign-up nor an email change verifies the address.
 - No UI yet to set a password on a Google-only account, other than the reset email.
+- `list-users` prints ids and emails to the terminal, and `delete-user-email` deletes without
+  asking. Both act on the database named in `.env`: fine locally, think before pointing them
+  at real data.
 - Rate limiting is in-memory, so it is per process.
 - The Docker images are production builds, but there is still no CI pipeline, no image
   registry, no HTTPS termination and no deployment config. The Compose file is for one

@@ -49,7 +49,7 @@ describe('login page', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Your profile' })).toBeInTheDocument();
-    expect(screen.getByText(alice.email)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveValue(alice.email);
     expect(submitted).toEqual({ email: alice.email, password: 'correct-horse-battery' });
   });
 });

@@ -112,4 +112,23 @@ describe('password reset', () => {
 
     expect((await browser.get('/api/me')).status).toBe(401);
   });
+
+  it('makes a link already sent stop working once the email is changed from the profile', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/login').send({ email: alice.email, password: alice.password });
+    await requestReset();
+    const token = resetTokenFrom(ctx.outbox[0]!);
+
+    // The link went to the old address. Whoever reads that inbox must not get the account.
+    await browser
+      .patch('/api/me')
+      .send({ email: 'alice.new@example.test', currentPassword: alice.password });
+
+    const confirm = await ctx
+      .browser()
+      .post('/api/auth/password-reset/confirm')
+      .send({ token, password: NEW_PASSWORD });
+    expect(confirm.status).toBe(400);
+    expect(confirm.body.error.code).toBe('reset_token_invalid');
+  });
 });

@@ -66,6 +66,23 @@ describe('sign in with Google', () => {
     expect(passwordLogin.status).toBe(401);
   });
 
+  it('cannot change email or password from the profile while the account has no password', async () => {
+    ctx.googleAccounts.set('token-1', googleAlice);
+    const browser = ctx.browser();
+    await signIn('token-1', browser);
+
+    const res = await browser
+      .patch('/api/me')
+      .send({ email: 'mallory@example.test', newPassword: 'a-brand-new-password', currentPassword: 'anything' });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('wrong_current_password');
+    expect((await browser.get('/api/me')).body.user).toMatchObject({
+      email: 'alice@example.test',
+      hasPassword: false,
+    });
+  });
+
   it('rejects a token Google does not vouch for', async () => {
     const res = await signIn('forged-token');
     expect(res.status).toBe(401);

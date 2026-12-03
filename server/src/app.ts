@@ -34,16 +34,16 @@ export function createApp({ auth, config }: AppDeps) {
 
   if (config.rateLimitAuth) {
     // Slows password guessing and reset-email flooding.
-    app.use(
-      '/api/auth',
-      rateLimit({
-        windowMs: 15 * 60 * 1000,
-        limit: 100,
-        standardHeaders: 'draft-7',
-        legacyHeaders: false,
-        handler: (_req, _res, next) => next(new AppError(429, 'rate_limited')),
-      }),
-    );
+    const limiter = rateLimit({
+      windowMs: 15 * 60 * 1000,
+      limit: 100,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      handler: (_req, _res, next) => next(new AppError(429, 'rate_limited')),
+    });
+    app.use('/api/auth', limiter);
+    // Saving the profile can check the current password, so it is a guessing target too.
+    app.patch('/api/me', limiter);
   }
   app.use('/api/auth', authRoutes(auth, config));
   app.use('/api/me', meRoutes(auth));

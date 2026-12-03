@@ -82,19 +82,33 @@ export async function linkGoogleAndClearPassword(
   return rows[0]!;
 }
 
+export async function findUserById(q: Queryable, userId: string): Promise<UserRow | null> {
+  const { rows } = await q.query<UserRow>(`SELECT ${COLUMNS} FROM users WHERE id = $1`, [userId]);
+  return rows[0] ?? null;
+}
+
+/** Saves whichever of these are given. Anything left out keeps its stored value. */
 export async function updateUserProfile(
   q: Queryable,
   userId: string,
-  changes: { displayName?: string; locale?: string },
+  changes: { displayName?: string; locale?: string; email?: string; passwordHash?: string },
 ): Promise<UserRow> {
   const { rows } = await q.query<UserRow>(
     `UPDATE users
-     SET display_name = COALESCE($2, display_name),
-         locale       = COALESCE($3, locale),
-         updated_at   = now()
+     SET display_name  = COALESCE($2, display_name),
+         locale        = COALESCE($3, locale),
+         email         = COALESCE($4, email),
+         password_hash = COALESCE($5, password_hash),
+         updated_at    = now()
      WHERE id = $1
      RETURNING ${COLUMNS}`,
-    [userId, changes.displayName ?? null, changes.locale ?? null],
+    [
+      userId,
+      changes.displayName ?? null,
+      changes.locale ?? null,
+      changes.email ?? null,
+      changes.passwordHash ?? null,
+    ],
   );
   return rows[0]!;
 }
@@ -108,4 +122,34 @@ export async function setUserPassword(
     userId,
     passwordHash,
   ]);
+}
+
+/** What the list-users terminal command shows. Deliberately no password hash. */
+export interface UserListing {
+  /** The primary key. It never changes, unlike the name and email. */
+  id: string;
+  display_name: string;
+  email: string;
+  created_at: Date;
+}
+
+/** Every user, oldest first. */
+export async function listUsers(q: Queryable): Promise<UserListing[]> {
+  const { rows } = await q.query<UserListing>(
+    'SELECT id, display_name, email, created_at FROM users ORDER BY created_at, email',
+  );
+  return rows;
+}
+
+/**
+ * Deletes the user with exactly this email and returns who it was, or null if there is none.
+ * Their sessions go with them: the tables that point at users use ON DELETE CASCADE.
+ */
+export async function deleteUserByEmail(q: Queryable, email: string): Promise<UserListing | null> {
+  const { rows } = await q.query<UserListing>(
+    'DELETE FROM users WHERE email = $1 RETURNING id, display_name, email, created_at',
+    // Emails are stored trimmed and lower-cased, so look the same way.
+    [email.trim().toLowerCase()],
+  );
+  return rows[0] ?? null;
 }
