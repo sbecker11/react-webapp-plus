@@ -20,6 +20,33 @@ describe('routing', () => {
   });
 });
 
+describe('registration', () => {
+  it('creates the account and lands on the home page', async () => {
+    let submitted: unknown;
+    mockApi({
+      'POST /api/auth/register': (body) => {
+        submitted = body;
+        return { status: 201, body: { user: alice } };
+      },
+    });
+    renderApp('/register');
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Name'), alice.displayName);
+    await user.type(screen.getByLabelText('Email'), alice.email);
+    await user.type(screen.getByLabelText('Password'), 'correct-horse-battery');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByText(`Welcome back, ${alice.displayName}.`)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your profile' })).not.toBeInTheDocument();
+    expect(submitted).toMatchObject({
+      displayName: alice.displayName,
+      email: alice.email,
+      password: 'correct-horse-battery',
+    });
+  });
+});
+
 describe('language', () => {
   it('switches every visible string and remembers the choice', async () => {
     mockApi();

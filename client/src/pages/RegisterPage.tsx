@@ -22,7 +22,7 @@ export function RegisterPage() {
 
   if (status === 'loading') return <p className="muted">{t('common.loading')}</p>;
   // Also how a successful registration moves on: the user appears, this redirects.
-  if (user) return <Navigate to="/profile" replace />;
+  if (user) return <Navigate to="/" replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
