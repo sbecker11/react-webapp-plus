@@ -22,7 +22,7 @@ describe('registration', () => {
       googleLinked: false,
     });
     expect(JSON.stringify(res.body)).not.toContain(alice.password);
-    expect(res.headers['set-cookie']?.[0]).toMatch(/^sid=.+HttpOnly/i);
+    expect(res.headers['set-cookie']?.[0]).toMatch(/^plus_sid=.+HttpOnly/i);
 
     const me = await browser.get('/api/me');
     expect(me.status).toBe(200);

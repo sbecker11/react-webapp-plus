@@ -3,7 +3,9 @@ import { AppError } from '../errors.js';
 import type { User } from '../repos/users.js';
 import type { AuthService, Session } from '../services/auth.js';
 
-export const SESSION_COOKIE = 'sid';
+// Browsers share cookies between every port on localhost, so the name must be this app's
+// own: with a generic name, logging in to react-webapp-basic would replace this cookie.
+export const SESSION_COOKIE = 'plus_sid';
 
 // httpOnly: page scripts cannot read the token.
 // sameSite=lax: the browser does not send it on cross-site POSTs, which is the CSRF defence.

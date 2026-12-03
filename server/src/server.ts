@@ -23,7 +23,17 @@ const auth = createAuthService({
   config,
 });
 
-const server = createApp({ auth, config }).listen(config.port, () => {
+const server = createApp({ auth, config }).listen(config.port, (error?: Error) => {
+  // Express calls this when listening fails too, and then passes the reason.
+  if (error) {
+    const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';
+    console.error(
+      inUse
+        ? `Port ${config.port} is already in use, so the API did not start. Is another copy running?`
+        : `The API did not start: ${error.message}`,
+    );
+    process.exit(1);
+  }
   console.log(`API listening on http://localhost:${config.port}`);
   if (!config.googleClientId) console.log('Sign in with Google is off (GOOGLE_CLIENT_ID is empty).');
 });

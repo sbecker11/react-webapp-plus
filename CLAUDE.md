@@ -10,6 +10,9 @@ Sign in with Google. It is a starting point to build features on.
 - `client/` — React 19 + TypeScript, built with Vite. Pages, i18n, CSS.
 - `server/` — Express 5 + TypeScript. JSON API under `/api`.
 - PostgreSQL 16 and Mailpit (a local mail catcher) run from `docker-compose.yml`.
+- Ports are the usual defaults (web 5173, API 3000, PostgreSQL 5432). The sibling project
+  react-webapp-basic takes 5175, 3002 and 5433 so the two run side by side; keep them apart.
+  The session cookie is named `plus_sid` for the same reason: cookies ignore the port.
 - One `.env` at the root configures both sides. `.env.example` documents every variable.
   (The containerised run takes its settings from `docker-compose.yml` instead.)
 

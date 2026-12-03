@@ -113,6 +113,25 @@ deletes data; `docker compose --profile app down -v` does.
 To sign in with Google under configuration 2, add `http://localhost:8080` to the OAuth
 client's authorized JavaScript origins as well.
 
+## Running next to react-webapp-basic
+
+The two apps share nothing, so both can run at the same time. This one keeps the usual
+default ports; react-webapp-basic uses its own:
+
+| | react-webapp-basic | react-webapp-plus |
+|---|---|---|
+| Web app (`npm run dev`) | http://localhost:5175 | http://localhost:5173 |
+| API (`npm run dev`) | port 3002 | port 3000 |
+| PostgreSQL | port 5433 | port 5432 |
+| Databases | `basic`, `basic_test` | `plus`, `plus_test` |
+| Docker containers | `react-webapp-basic-db-1` | `react-webapp-plus-db-1`, `-mail-1`, `-api-1`, `-web-1` |
+| Mail catcher | none | ports 1025 and 8025 |
+| Everything-in-Docker app | none | http://localhost:8080 |
+| Session cookie | `basic_sid` | `plus_sid` |
+
+You can be signed in to both in the same browser. The cookie names differ because browsers
+share cookies between every port on `localhost`.
+
 ## List the users
 
 ```bash
