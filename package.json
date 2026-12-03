@@ -22,7 +22,7 @@
     "list-users": "npm run --silent list-users -w server",
     "delete-user-email": "npm run --silent delete-user-email -w server --",
     "health-check": "npm run --silent health-check -w server --",
-    "test": "npm run test -w server && npm run test -w client",
+    "test": "npm run --silent test:check-db -w server && npm run test -w server && npm run test -w client",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "build": "npm run build -w server && npm run build -w client"
   },

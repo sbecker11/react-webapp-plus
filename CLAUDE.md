@@ -29,7 +29,7 @@ Run from the repository root.
 | `npm run list-users` | Print every user's id, name, email and creation date in the terminal |
 | `npm run delete-user-email -- someone@example.com` | Delete the user with that email, and their sessions. No confirmation, no undo |
 | `npm run health-check` | Say which back-end services are up (API server, database, email), and how to start the rest. Exit code 1 if any is down |
-| `npm test` | Server tests (need PostgreSQL running; `server/test/globalSetup.ts` stops with one line if it is not), then client tests, each followed by a coverage report |
+| `npm test` | Server tests (need PostgreSQL running; `npm test` checks first with `server/test/check-database.ts` and stops with one line if it is not; `globalSetup.ts` does the same when Vitest is started directly), then client tests, each followed by a coverage report |
 | `npm run typecheck` | Type-check both packages |
 | `npm run db:migrate` | Apply pending migrations to the dev database |
 | `npm run build` | Production build of both packages |
