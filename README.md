@@ -54,6 +54,10 @@ npm run dev
 - API: http://localhost:3000/api/health
 - Mail catcher: http://localhost:8025
 
+`npm run dev` opens the app in your browser once the API answers. If the API has not
+answered after ten seconds, the page opens anyway. To start without opening a browser:
+`BROWSER=none npm run dev`.
+
 `npm run services:up` is `docker compose up -d --wait`: it starts only the `db` and `mail`
 services. `npm run dev` then runs the API and the Vite dev server side by side from source,
 and both restart or hot-reload when a file changes. The API applies database migrations on

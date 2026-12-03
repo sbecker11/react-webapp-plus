@@ -23,7 +23,7 @@ Run from the repository root.
 | Command | What it does |
 |---|---|
 | `npm run services:up` | Start PostgreSQL and Mailpit, wait until healthy |
-| `npm run dev` | Start API (port 3000) and web app (port 5173) with reload |
+| `npm run dev` | Start API (port 3000) and web app (port 5173) with reload, then open the app in the browser once the API answers (`BROWSER=none` to skip; the plugin is in `client/vite.config.ts`) |
 | `npm run dev:stop` | Stop the API and web app that `npm run dev` started, from any terminal. Containers keep running |
 | `npm run stop` | Stop everything from any terminal: the dev servers, the containerised app, PostgreSQL and Mailpit. Data is kept |
 | `npm run list-users` | Print every user's id, name, email and creation date in the terminal |

@@ -1,7 +1,40 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { loadEnv } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+/**
+ * Makes `npm run dev` open the app in the browser, but only once the API answers: opened
+ * any sooner, the first page would report the API as unavailable. If the API has not
+ * answered after ten seconds the page opens anyway, and says so itself.
+ *
+ * Vite does the opening, so its own setting applies: BROWSER=none switches it off.
+ */
+function openWhenApiAnswers(apiUrl: string): Plugin {
+  // Vite makes a new server when this file or .env changes. Open the browser once per run.
+  const run = globalThis as { devBrowserOpened?: boolean };
+  return {
+    name: 'open-when-api-answers',
+    apply: 'serve',
+    configureServer(server) {
+      if (server.config.mode === 'test' || run.devBrowserOpened) return;
+      server.httpServer?.once('listening', async () => {
+        run.devBrowserOpened = true;
+        const giveUpAt = Date.now() + 10_000;
+        while (Date.now() < giveUpAt) {
+          try {
+            // Any answer will do, even "the database is down": the page can show that.
+            await fetch(`${apiUrl}/api/health`, { signal: AbortSignal.timeout(1000) });
+            break;
+          } catch {
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+        }
+        server.openBrowser();
+      });
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   // Read the shared root .env only to learn which port the API listens on.
@@ -9,7 +42,7 @@ export default defineConfig(({ mode }) => {
   const apiPort = env.API_PORT || '3000';
 
   return {
-    plugins: [react()],
+    plugins: [react(), openWhenApiAnswers(`http://localhost:${apiPort}`)],
     server: {
       port: 5173,
       strictPort: true,
