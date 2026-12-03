@@ -26,6 +26,7 @@ Run from the repository root.
 | `npm run dev` | Start API (port 3000) and web app (port 5173) with reload |
 | `npm run list-users` | Print every user's id, name, email and creation date in the terminal |
 | `npm run delete-user-email -- someone@example.com` | Delete the user with that email, and their sessions. No confirmation, no undo |
+| `npm run health-check` | Say which back-end services are up (API server, database, email), and how to start the rest. Exit code 1 if any is down |
 | `npm test` | Server tests (need PostgreSQL running), then client tests, each followed by a coverage report |
 | `npm run typecheck` | Type-check both packages |
 | `npm run db:migrate` | Apply pending migrations to the dev database |
@@ -93,7 +94,8 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   database; name anything else the action needs, as in `useServiceDown('email')`.
 - **A new back-end service** gets a probe in `createHealthCheck` (`server/src/server.ts`), a
   name in `SERVICE_NAMES` (`client/src/api/health.ts`), and `serviceStatus.names.<name>` and
-  `serviceStatus.effects.<name>` in every locale file.
+  `serviceStatus.effects.<name>` in every locale file. `npm run health-check`
+  (`server/src/cli/health-check.ts`) needs the same probe, plus a name and a start hint.
 - **Dialogs** are built on `components/Modal.tsx`, which handles focus, Tab and Escape.
 
 ## Security invariants — do not regress

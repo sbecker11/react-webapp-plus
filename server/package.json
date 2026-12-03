@@ -10,6 +10,7 @@
     "migrate": "tsx src/migrate-cli.ts",
     "list-users": "tsx src/cli/list-users.ts",
     "delete-user-email": "tsx src/cli/delete-user-email.ts",
+    "health-check": "tsx src/cli/health-check.ts",
     "test": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },

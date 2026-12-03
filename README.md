@@ -154,6 +154,32 @@ and reset links, and prints who was deleted. It does not ask for confirmation an
 undone. An email nobody has deletes nothing and exits with an error. Like `list-users`, it is
 a terminal command only and acts on the database named in `.env`.
 
+## Check that everything is running
+
+```bash
+npm run health-check
+```
+
+Prints whether the API server, the database and email are up, and how to start whichever is
+not. These are the same three services the page reports on.
+
+```
+Service     State  How it was checked
+----------  -----  ---------------------------------
+API server  up     answered at http://localhost:8080
+Database    up     reported by the API
+Email       up     reported by the API
+
+All services are up.
+```
+
+It asks the API started by `npm run dev` first, then the Docker app from `npm run app:up`,
+and uses the first that answers. If neither does, it checks the database and email itself
+with the settings in `.env`, so you can see whether one of them is the reason. To ask one
+address only, pass it: `npm run health-check -- http://localhost:8080`.
+
+The command exits with 0 when everything is up and 1 when anything is down.
+
 ## Test it
 
 ```bash
