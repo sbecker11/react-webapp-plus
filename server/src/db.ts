@@ -74,3 +74,37 @@ export function databaseAddress(connectionString: string): string {
     return 'the configured address';
   }
 }
+
+/** PostgreSQL's codes for "a server answered, but would not let this connection in". */
+const TURNED_DOWN = new Set([
+  '28P01', // wrong password
+  '28000', // no such user, or that user may not connect
+  '3D000', // no database of that name
+]);
+
+/**
+ * One or two sentences on why the first connection failed and what to do about it, or null
+ * when the failure is something else (and should be shown as it is).
+ *
+ * Two cases: nothing answered, or a PostgreSQL answered and turned the connection down.
+ * The second usually means another project's database has taken the port.
+ */
+export function describeConnectionFailure(
+  error: unknown,
+  connectionString: string,
+  startCommand: string,
+): string | null {
+  const address = databaseAddress(connectionString);
+  if (isDatabaseUnreachable(error)) {
+    return `no database answered at ${address}. Start it with \`${startCommand}\`.`;
+  }
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+  if (typeof code === 'string' && TURNED_DOWN.has(code)) {
+    return (
+      `the PostgreSQL at ${address} turned the connection down (${String(message)}). ` +
+      `It may belong to another project that is using the same port: stop that one, ` +
+      `then start this project's with \`${startCommand}\`.`
+    );
+  }
+  return null;
+}

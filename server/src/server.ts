@@ -1,6 +1,6 @@
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
-import { createPool, databaseAddress, isDatabaseUnreachable } from './db.js';
+import { createPool, describeConnectionFailure } from './db.js';
 import { createGoogleVerifier } from './google.js';
 import { createHealthCheck } from './health.js';
 import { createSmtpMailer } from './mail/mailer.js';
@@ -11,13 +11,11 @@ import { createAuthService } from './services/auth.js';
 const config = loadConfig();
 const pool = createPool(config.databaseUrl);
 
-/** With no database there is nothing to serve: say so in one line instead of a stack trace. */
+/** With no database there is nothing to serve: say why in a line or two, not a stack trace. */
 function stopWithoutDatabase(error: unknown): never {
-  if (!isDatabaseUnreachable(error)) throw error;
-  console.error(
-    `The API did not start: no database answered at ${databaseAddress(config.databaseUrl)}. ` +
-      'Start it with `npm run services:up`, then restart `npm run dev`.',
-  );
+  const problem = describeConnectionFailure(error, config.databaseUrl, 'npm run services:up');
+  if (!problem) throw error;
+  console.error(`The API did not start: ${problem} Then restart \`npm run dev\`.`);
   process.exit(1);
 }
 

@@ -62,7 +62,9 @@ answered after ten seconds, the page opens anyway. To start without opening a br
 services. `npm run dev` then runs the API and the Vite dev server side by side from source,
 and both restart or hot-reload when a file changes. The API applies database migrations on
 start. If no database answers then, the API prints one line saying so and stops, instead of
-a stack trace: run `npm run services:up` and restart `npm run dev`.
+a stack trace: run `npm run services:up` and restart `npm run dev`. It does the same when a
+PostgreSQL answers but refuses the login, which usually means another project's database
+has taken port 5432.
 
 ### 2. Everything in Docker: the production build
 
@@ -201,8 +203,8 @@ npm test
 ```
 
 Server tests use the `plus_test` database in the Compose PostgreSQL, so run
-`npm run services:up` first. If that database does not answer, `npm test` says so in one
-line and runs no tests. Client tests need nothing running, and neither half needs the API
+`npm run services:up` first. If that database does not answer, or a PostgreSQL from another
+project answers on its port instead, `npm test` says so in one line and runs no tests. Client tests need nothing running, and neither half needs the API
 server or mail.
 
 `npm test` ends each half with a coverage table: per file, the share of statements, branches,

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createPool, databaseAddress, isDatabaseUnreachable } from '../src/db.js';
+import {
+  createPool,
+  databaseAddress,
+  describeConnectionFailure,
+  isDatabaseUnreachable,
+} from '../src/db.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -64,5 +69,44 @@ describe('the database address shown in messages', () => {
 
   it('gives nothing away when the setting is not an address', () => {
     expect(databaseAddress('not an address')).toBe('the configured address');
+  });
+});
+
+describe('explaining a first connection that failed', () => {
+  const URL = 'postgres://app:secret@localhost:5432/app';
+  const START = 'npm run db:up';
+
+  it('says nothing answered, and how to start the database', () => {
+    const refused = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+
+    expect(describeConnectionFailure(refused, URL, START)).toBe(
+      'no database answered at localhost:5432. Start it with `npm run db:up`.',
+    );
+  });
+
+  it.each([
+    ['28P01', 'password authentication failed for user "app"'],
+    ['28000', 'role "app" does not exist'],
+    ['3D000', 'database "app" does not exist'],
+  ])('says a PostgreSQL answered but turned the connection down (%s)', (code, message) => {
+    const text = describeConnectionFailure(Object.assign(new Error(message), { code }), URL, START);
+
+    expect(text).toContain(`the PostgreSQL at localhost:5432 turned the connection down (${message})`);
+    expect(text).toContain('another project');
+    expect(text).toContain('`npm run db:up`');
+  });
+
+  it('never shows the password', () => {
+    const wrong = Object.assign(new Error('password authentication failed'), { code: '28P01' });
+
+    expect(describeConnectionFailure(wrong, URL, START)).not.toContain('secret');
+  });
+
+  it('leaves any other failure to be shown as it is', () => {
+    const syntax = Object.assign(new Error('syntax error'), { code: '42601' });
+
+    expect(describeConnectionFailure(syntax, URL, START)).toBeNull();
+    expect(describeConnectionFailure(new Error('something else'), URL, START)).toBeNull();
+    expect(describeConnectionFailure(undefined, URL, START)).toBeNull();
   });
 });
