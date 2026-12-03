@@ -24,6 +24,8 @@ Run from the repository root.
 |---|---|
 | `npm run services:up` | Start PostgreSQL and Mailpit, wait until healthy |
 | `npm run dev` | Start API (port 3000) and web app (port 5173) with reload |
+| `npm run dev:stop` | Stop the API and web app that `npm run dev` started, from any terminal. Containers keep running |
+| `npm run stop` | Stop everything from any terminal: the dev servers, the containerised app, PostgreSQL and Mailpit. Data is kept |
 | `npm run list-users` | Print every user's id, name, email and creation date in the terminal |
 | `npm run delete-user-email -- someone@example.com` | Delete the user with that email, and their sessions. No confirmation, no undo |
 | `npm run health-check` | Say which back-end services are up (API server, database, email), and how to start the rest. Exit code 1 if any is down |
@@ -149,6 +151,9 @@ the same commit and say why.
   asking. Both act on the database named in `.env`: fine locally, think before pointing them
   at real data.
 - The API survives the database going away, but it still will not start without it.
+- `dev:stop` and `stop` find the dev servers with `lsof` and `ps`, so they are macOS and Linux
+  only. `server/src/cli/processTree.ts` decides what gets stopped: only processes running from
+  this folder, and never a shell or the program that launched `npm run dev`. Keep it that way.
 - No container has a restart policy: one that stops stays down until it is started again.
   The page reports the outage; nothing repairs it.
 - The page cannot tell a stopped API server from a stopped web server or a lost network

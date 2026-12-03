@@ -23,6 +23,8 @@ database and the same mail catcher; they differ in where the app's own code runs
 |---|---|---|
 | Start | `npm run services:up` then `npm run dev` | `npm run app:up` |
 | Stop | Ctrl-C, then `npm run services:down` | `npm run app:down` |
+| Stop from another terminal | `npm run dev:stop`, then `npm run services:down` | `npm run app:down` |
+| Stop everything, either way | `npm run stop` | `npm run stop` |
 | App URL | http://localhost:5173 | http://localhost:8080 |
 | Use it for | Day-to-day coding | Checking the production build before it ships |
 | App code runs | On your machine, from source | In containers, from built images |
@@ -109,6 +111,12 @@ The two share one database volume, so an account created in one exists in the ot
 can run at the same time (different ports), but `npm run app:down` and
 `npm run services:down` each stop `db` and `mail` too, which the other is using. Neither
 deletes data; `docker compose --profile app down -v` does.
+
+`npm run stop` stops all of it from any terminal: the dev servers, the Docker app, `db` and
+`mail`. `npm run dev:stop` stops only the two dev servers, for when the terminal that ran
+`npm run dev` is gone or buried. It stops a server only if it is running from this folder;
+if another program holds port 3000 or 5173, it says so and leaves it alone. Both commands
+need `lsof` and `ps`, so they work on macOS and Linux.
 
 To sign in with Google under configuration 2, add `http://localhost:8080` to the OAuth
 client's authorized JavaScript origins as well.
