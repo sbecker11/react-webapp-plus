@@ -130,6 +130,8 @@ the same commit and say why.
 - `list-users` prints ids and emails to the terminal, and `delete-user-email` deletes without
   asking. Both act on the database named in `.env`: fine locally, think before pointing them
   at real data.
+- The API survives the database going away, but it still will not start without it, and
+  `/api/health` does not check the database: it only says the process is up.
 - Rate limiting is in-memory, so it is per process.
 - The Docker images are production builds, but there is still no CI pipeline, no image
   registry, no HTTPS termination and no deployment config. The Compose file is for one

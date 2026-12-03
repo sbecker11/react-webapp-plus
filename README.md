@@ -232,6 +232,9 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 - **Changing the email or password needs the current password**, not just a session, and
   signs out every other device. A session left open on a shared computer cannot take the
   account over.
+- **A database outage does not take the API down.** While the database is unreachable each
+  request that needs it answers 500 `internal_error`; when it is back, requests work again
+  with no restart. The pool's `error` handler in `server/src/db.ts` is what makes this so.
 - **Requests are same-origin.** Vite (development) or nginx (Docker) proxies `/api` to Express,
   so there is no CORS setup and the cookie just works. `sameSite=lax` is the CSRF defence.
 - **The server returns error codes; the client owns all wording.** That keeps translation in one

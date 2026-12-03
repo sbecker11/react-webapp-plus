@@ -12,7 +12,15 @@ export interface Queryable {
 }
 
 export function createPool(connectionString: string): pg.Pool {
-  return new pg.Pool({ connectionString });
+  const pool = new pg.Pool({ connectionString });
+  // When the database stops or restarts, it closes the pool's idle connections and each one
+  // reports an error here. Node ends the process on an 'error' event nobody listens for, so
+  // without this handler a database restart would take the API down with it. The pool has
+  // already discarded the broken connection and opens a new one on the next query.
+  pool.on('error', (error) => {
+    console.error(`Lost a database connection: ${error.message}`);
+  });
+  return pool;
 }
 
 /** Runs `fn` in a transaction: commits if it resolves, rolls back if it throws. */
