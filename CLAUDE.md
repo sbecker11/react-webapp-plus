@@ -26,7 +26,7 @@ Run from the repository root.
 | `npm run dev` | Start API (port 3000) and web app (port 5173) with reload |
 | `npm run list-users` | Print every user's id, name, email and creation date in the terminal |
 | `npm run delete-user-email -- someone@example.com` | Delete the user with that email, and their sessions. No confirmation, no undo |
-| `npm test` | Server tests (need PostgreSQL running), then client tests |
+| `npm test` | Server tests (need PostgreSQL running), then client tests, each followed by a coverage report |
 | `npm run typecheck` | Type-check both packages |
 | `npm run db:migrate` | Apply pending migrations to the dev database |
 | `npm run build` | Production build of both packages |
@@ -133,6 +133,11 @@ the same commit and say why.
   app at a URL with a scripted `fetch`. Query by role and label, as a user would.
   `'GET /api/health': health('database')` scripts an outage; a handler that throws is a
   request that got no answer. `src/ServiceStatus.test.tsx` covers the outage dialog.
+- **Coverage:** both `test` scripts run `vitest run --coverage` (`@vitest/coverage-v8`), set up
+  in `server/vitest.config.ts` and `client/vite.config.ts`. The terminal table leaves out files
+  at 100%; `coverage/index.html` in each half has every file. Files no test loads count as 0%,
+  so entry points (`server.ts`, `main.tsx`, the CLI scripts) pull the totals down. There is no
+  threshold, so coverage never fails a run.
 
 ## Known gaps (not bugs — decide before building on them)
 

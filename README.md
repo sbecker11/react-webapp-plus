@@ -164,6 +164,12 @@ npm test
 Server tests use the `plus_test` database in the Compose PostgreSQL, so run
 `npm run services:up` first. Client tests need nothing running.
 
+`npm test` ends each half with a coverage table: per file, the share of statements, branches,
+functions and lines the tests ran, and the line numbers they missed. Files at 100% are left
+out of the table. The same report as browsable pages is written to `server/coverage/index.html`
+and `client/coverage/index.html` (not committed). There is no minimum: low coverage does not
+fail the run.
+
 ## Turn on Sign in with Google
 
 Off by default; the pages say so and email/password works on its own.

@@ -20,6 +20,14 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',
+      // `npm test` runs with --coverage: a table in the terminal, and pages in coverage/.
+      coverage: {
+        provider: 'v8',
+        // Every source file counts, including ones no test touches (they show as 0%).
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts'],
+        reporter: ['text', 'html'],
+      },
     },
   };
 });
