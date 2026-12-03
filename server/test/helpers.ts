@@ -8,9 +8,7 @@ import { createHealthCheck } from '../src/health.js';
 import type { MailMessage } from '../src/mail/mailer.js';
 import { migrate } from '../src/migrate.js';
 import { createAuthService } from '../src/services/auth.js';
-
-const TEST_DATABASE_URL =
-  process.env.DATABASE_URL_TEST ?? 'postgres://postgres:postgres@localhost:5432/plus_test';
+import { TEST_DATABASE_URL } from './testDatabase.js';
 
 /**
  * The real app on a real PostgreSQL test database. Only the two things that leave the
