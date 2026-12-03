@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "dev:stop": "tsx src/cli/stop-dev.ts",
+    "check-ports": "tsx src/cli/check-ports.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "migrate": "tsx src/migrate-cli.ts",

@@ -58,6 +58,11 @@ npm run dev
 answered after ten seconds, the page opens anyway. To start without opening a browser:
 `BROWSER=none npm run dev`.
 
+`npm run dev`, `npm run services:up` and `npm run app:up` first check the ports they are
+about to use. If another project's container or another program holds one, they name it and
+stop before starting anything. A second `npm run dev` is told the first is still running.
+This project's own containers that are already up are fine.
+
 `npm run services:up` is `docker compose up -d --wait`: it starts only the `db` and `mail`
 services. `npm run dev` then runs the API and the Vite dev server side by side from source,
 and both restart or hot-reload when a file changes. The API applies database migrations on

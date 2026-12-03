@@ -151,6 +151,11 @@ the same commit and say why.
   asking. Both act on the database named in `.env`: fine locally, think before pointing them
   at real data.
 - The API survives the database going away, but it still will not start without it.
+- `dev`, `services:up` and `app:up` run `check-ports` first (`server/src/cli/portCheck.ts`) and
+  start nothing if another container or program holds a port they need. It asks Docker, then
+  `lsof` and `ps`; where one is missing it reports less, never blocks more. `dev` does not
+  check the database port, because `DATABASE_URL` may point at a PostgreSQL that is not this
+  project's container; the API's start-up message covers a wrong database.
 - `dev:stop` and `stop` find the dev servers with `lsof` and `ps`, so they are macOS and Linux
   only. `server/src/cli/processTree.ts` decides what gets stopped: only processes running from
   this folder, and never a shell or the program that launched `npm run dev`. Keep it that way.
