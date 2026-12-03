@@ -10,6 +10,8 @@ export interface MailMessage {
 /** The server depends on this interface, not on SMTP, so tests can capture mail in memory. */
 export interface Mailer {
   send(message: MailMessage): Promise<void>;
+  /** Rejects when the mail server cannot be reached. Sends nothing. */
+  verify(): Promise<void>;
 }
 
 export function createSmtpMailer(config: Pick<Config, 'smtp' | 'mailFrom'>): Mailer {
@@ -19,10 +21,15 @@ export function createSmtpMailer(config: Pick<Config, 'smtp' | 'mailFrom'>): Mai
     port,
     secure: port === 465,
     auth: user && pass ? { user, pass } : undefined,
+    // Give up on an unreachable mail server in seconds, not nodemailer's default two minutes.
+    connectionTimeout: 10_000,
   });
   return {
     async send(message) {
       await transport.sendMail({ from: config.mailFrom, ...message });
+    },
+    async verify() {
+      await transport.verify();
     },
   };
 }

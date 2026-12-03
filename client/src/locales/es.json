@@ -96,6 +96,29 @@
     "missingToken": "Este enlace está incompleto.",
     "requestNew": "Solicitar un enlace nuevo"
   },
+  "serviceStatus": {
+    "title_one": "Servicio no disponible",
+    "title_other": "Servicios no disponibles",
+    "intro_one": "Esta parte del sistema no responde:",
+    "intro_other": "Estas partes del sistema no responden:",
+    "names": {
+      "api": "Servidor de la API",
+      "database": "Base de datos",
+      "email": "Correo electrónico"
+    },
+    "effects": {
+      "api": "no se puede cargar ni guardar nada.",
+      "database": "no funcionan el inicio de sesión, el registro ni el guardado de cambios.",
+      "email": "no se pueden enviar correos para restablecer la contraseña."
+    },
+    "outro": "Los botones que lo necesitan están desactivados. Esta página sigue comprobando y los reactiva por sí sola.",
+    "checkNow": "Comprobar de nuevo",
+    "checking": "Comprobando…",
+    "dismiss": "Aceptar",
+    "banner": "No disponible: {{services}}. Los botones que lo necesitan están desactivados.",
+    "details": "Detalles",
+    "waiting": "Esperando al servidor…"
+  },
   "validation": {
     "required": "Este campo es obligatorio.",
     "email": "Escribe un correo electrónico válido.",

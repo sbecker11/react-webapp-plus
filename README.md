@@ -188,9 +188,10 @@ SMTP settings. For Gmail that is `smtp.gmail.com`, port `465`, and an app passwo
 ```
 client/src
   pages/        one file per page
-  components/   Layout, FormField, GoogleSignIn, LanguageSwitcher, Alert, ConfirmDialog,
-                ThemeSwitch
+  components/   Layout, FormField, GoogleSignIn, LanguageSwitcher, Alert, Modal,
+                ConfirmDialog, ServiceStatusNotice (outage dialog), ThemeSwitch
   auth/         AuthContext (who is signed in), ProtectedRoute
+  status/       ServiceStatusContext (which back-end services are down)
   api/          fetch wrapper and typed API calls
   lib/          form validation, theme
   locales/      en.json, es.json — every user-visible string
@@ -223,7 +224,7 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 | GET | `/api/me` | Current user |
 | PATCH | `/api/me` | Update name or language; with `currentPassword`, also email and password |
 | GET | `/api/config` | Public settings (Google client ID, languages) |
-| GET | `/api/health` | Liveness |
+| GET | `/api/health` | Which services are up: `{ status, services: { database, email } }`; 503 while the database is down |
 
 ## Design decisions
 
@@ -235,6 +236,14 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 - **A database outage does not take the API down.** While the database is unreachable each
   request that needs it answers 500 `internal_error`; when it is back, requests work again
   with no restart. The pool's `error` handler in `server/src/db.ts` is what makes this so.
+- **The page says which service is down, and turns off what cannot work.** It asks
+  `/api/health` on load, every 30 seconds (every 5 during an outage), and at once when a call
+  fails. A modal dialog then names what is unavailable: the API server (no usable answer at
+  all), the database, or email. Buttons that need a missing service are disabled until it
+  is back: every button that calls the API while the API server or database is down, only
+  "Send reset link" while email is down. Dismissing the dialog leaves a notice under the
+  header. A page loaded during an outage waits instead of showing the visitor as logged out,
+  and picks the session up again by itself afterwards.
 - **Requests are same-origin.** Vite (development) or nginx (Docker) proxies `/api` to Express,
   so there is no CORS setup and the cookie just works. `sameSite=lax` is the CSRF defence.
 - **The server returns error codes; the client owns all wording.** That keeps translation in one

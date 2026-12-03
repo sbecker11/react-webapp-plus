@@ -96,6 +96,29 @@
     "missingToken": "This reset link is incomplete.",
     "requestNew": "Request a new link"
   },
+  "serviceStatus": {
+    "title_one": "Service unavailable",
+    "title_other": "Services unavailable",
+    "intro_one": "This part of the system is not responding:",
+    "intro_other": "These parts of the system are not responding:",
+    "names": {
+      "api": "API server",
+      "database": "Database",
+      "email": "Email"
+    },
+    "effects": {
+      "api": "nothing can be loaded or saved.",
+      "database": "logging in, registering and saving changes do not work.",
+      "email": "password reset emails cannot be sent."
+    },
+    "outro": "The buttons that need it are turned off. This page keeps checking and turns them back on by itself.",
+    "checkNow": "Check again",
+    "checking": "Checking…",
+    "dismiss": "OK",
+    "banner": "Unavailable: {{services}}. The buttons that need it are turned off.",
+    "details": "Details",
+    "waiting": "Waiting for the server…"
+  },
   "validation": {
     "required": "This field is required.",
     "email": "Enter a valid email address.",

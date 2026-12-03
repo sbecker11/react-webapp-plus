@@ -87,6 +87,14 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
 - **Migrations are append-only.** Never edit a file in `server/migrations/` that has been
   applied. Add `V00N__description.sql`; files run in name order.
 - **Forms** use the `FormField` component so labels, hints and errors stay accessible.
+- **Every button that calls the API is disabled during an outage.** Give it
+  `disabled={... || servicesDown}` with `const servicesDown = useServiceDown()`
+  (`client/src/status/ServiceStatusContext.tsx`). That covers the API server and the
+  database; name anything else the action needs, as in `useServiceDown('email')`.
+- **A new back-end service** gets a probe in `createHealthCheck` (`server/src/server.ts`), a
+  name in `SERVICE_NAMES` (`client/src/api/health.ts`), and `serviceStatus.names.<name>` and
+  `serviceStatus.effects.<name>` in every locale file.
+- **Dialogs** are built on `components/Modal.tsx`, which handles focus, Tab and Escape.
 
 ## Security invariants — do not regress
 
@@ -119,9 +127,12 @@ the same commit and say why.
 
 - **Server:** Vitest + supertest against a real PostgreSQL database (`plus_test`). Only mail
   and Google's token check are faked — see `server/test/helpers.ts`. Tests truncate tables
-  before each case and run one file at a time.
+  before each case and run one file at a time. `ctx.outage.database = true` (or `.email`)
+  makes the health check report that service as down.
 - **Client:** Vitest + React Testing Library in jsdom. `src/test/helpers.tsx` mounts the whole
   app at a URL with a scripted `fetch`. Query by role and label, as a user would.
+  `'GET /api/health': health('database')` scripts an outage; a handler that throws is a
+  request that got no answer. `src/ServiceStatus.test.tsx` covers the outage dialog.
 
 ## Known gaps (not bugs — decide before building on them)
 
@@ -130,8 +141,14 @@ the same commit and say why.
 - `list-users` prints ids and emails to the terminal, and `delete-user-email` deletes without
   asking. Both act on the database named in `.env`: fine locally, think before pointing them
   at real data.
-- The API survives the database going away, but it still will not start without it, and
-  `/api/health` does not check the database: it only says the process is up.
+- The API survives the database going away, but it still will not start without it.
+- No container has a restart policy: one that stops stays down until it is started again.
+  The page reports the outage; nothing repairs it.
+- The page cannot tell a stopped API server from a stopped web server or a lost network
+  connection: all three show as "API server". With the web server down a page that is
+  already open says so, but a new page cannot load at all.
+- An email outage is found by the health check, at most 30 seconds later. A reset link
+  requested in that window still shows the usual "on its way" message and is not sent.
 - Rate limiting is in-memory, so it is per process.
 - The Docker images are production builds, but there is still no CI pipeline, no image
   registry, no HTTPS termination and no deployment config. The Compose file is for one

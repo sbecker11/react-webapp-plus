@@ -2,13 +2,19 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { useServiceDown } from '../status/ServiceStatusContext';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { ServiceStatusNotice } from './ServiceStatusNotice';
 
 /** The frame around every page: header, navigation, language switcher. */
 export function Layout() {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, sessionKnown, logout } = useAuth();
+  const servicesDown = useServiceDown();
+  // A page loaded during an outage cannot tell who is signed in. Until it can, it offers
+  // neither "Log out" nor "Log in": either one would be a guess.
+  const sessionPending = !user && !sessionKnown && servicesDown;
   const navigate = useNavigate();
   const appName = t('app.name');
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -46,11 +52,16 @@ export function Layout() {
             {user ? (
               <>
                 <NavLink to="/profile">{t('nav.profile')}</NavLink>
-                <button type="button" className="btn-link" onClick={() => setConfirmingLogout(true)}>
+                <button
+                  type="button"
+                  className="btn-link"
+                  onClick={() => setConfirmingLogout(true)}
+                  disabled={servicesDown}
+                >
                   {t('nav.logout')}
                 </button>
               </>
-            ) : (
+            ) : sessionPending ? null : (
               <>
                 <NavLink to="/login">{t('nav.login')}</NavLink>
                 <NavLink to="/register">{t('nav.register')}</NavLink>
@@ -60,10 +71,12 @@ export function Layout() {
           <LanguageSwitcher />
         </div>
       </header>
+      <ServiceStatusNotice />
       <main id="main" className="container">
         <Outlet />
       </main>
-      {confirmingLogout && (
+      {/* An outage that starts while the question is open withdraws it: logging out cannot work. */}
+      {confirmingLogout && !servicesDown && (
         <ConfirmDialog
           title={t('logout.confirmTitle')}
           confirmLabel={t('nav.logout')}

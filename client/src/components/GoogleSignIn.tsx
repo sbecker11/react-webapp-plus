@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { errorKey } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { currentLocale } from '../i18n';
+import { useServiceDown } from '../status/ServiceStatusContext';
 
 // The slice of Google Identity Services this component uses.
 declare global {
@@ -48,6 +49,7 @@ function loadGoogleScript(): Promise<void> {
 export function GoogleSignIn({ onError }: { onError: (errorKey: string) => void }) {
   const { t } = useTranslation();
   const { googleClientId, loginWithGoogle } = useAuth();
+  const servicesDown = useServiceDown();
   const buttonRef = useRef<HTMLDivElement>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const locale = currentLocale();
@@ -89,7 +91,9 @@ export function GoogleSignIn({ onError }: { onError: (errorKey: string) => void 
       ) : loadFailed ? (
         <p className="muted">{t('google.loadFailed')}</p>
       ) : (
-        <div ref={buttonRef} className="google-button" />
+        // Google draws this button itself, so it cannot be given `disabled`. `inert` takes it
+        // out of reach of mouse and keyboard while signing in cannot work.
+        <div ref={buttonRef} className="google-button" inert={servicesDown} />
       )}
       <p className="divider">
         <span>{t('google.or')}</span>

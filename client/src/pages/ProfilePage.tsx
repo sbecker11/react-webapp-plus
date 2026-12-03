@@ -7,6 +7,7 @@ import { Alert } from '../components/Alert';
 import { FormField } from '../components/FormField';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { currentLocale, SUPPORTED_LOCALES, type Locale } from '../i18n';
+import { useServiceDown } from '../status/ServiceStatusContext';
 import {
   isValid,
   validateCurrentPassword,
@@ -25,6 +26,7 @@ const FIELD_FOR_ERROR: Record<string, string> = {
 export function ProfilePage() {
   const { t } = useTranslation();
   const { user, updateProfile } = useAuth();
+  const servicesDown = useServiceDown();
   const localeId = useId();
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [locale, setLocale] = useState<Locale>(user?.locale ?? 'en');
@@ -187,7 +189,7 @@ export function ProfilePage() {
             {t('profile.googleOnly')} <Link to="/forgot-password">{t('profile.googleOnlyLink')}</Link>
           </p>
         )}
-        <button type="submit" className="btn btn-primary" disabled={submitting || !hasChanges}>
+        <button type="submit" className="btn btn-primary" disabled={submitting || !hasChanges || servicesDown}>
           {t('profile.save')}
         </button>
       </form>

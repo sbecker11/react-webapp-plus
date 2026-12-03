@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import type { User } from '../api/auth';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../auth/AuthContext';
+import { ServiceStatusProvider } from '../status/ServiceStatusContext';
 
 export const alice: User = {
   id: 'user-1',
@@ -18,15 +19,29 @@ export const alice: User = {
 type Reply = { status: number; body?: unknown };
 type Handler = Reply | ((body: unknown) => Reply);
 
+/** What GET /api/health answers when the named services are down (none: all is well). */
+export function health(...down: ('database' | 'email')[]): Reply {
+  const state = (name: 'database' | 'email') => (down.includes(name) ? 'down' : 'up');
+  return {
+    status: down.includes('database') ? 503 : 200,
+    body: {
+      status: down.length ? 'degraded' : 'ok',
+      services: { database: state('database'), email: state('email') },
+    },
+  };
+}
+
 /**
  * Replaces fetch with a scripted server. Keys look like "POST /api/auth/login".
- * Anything not listed answers 404, except the two calls every page makes on load,
- * which default to "signed out" and "Google sign-in off".
+ * Anything not listed answers 404, except the three calls every page makes on load,
+ * which default to "signed out", "Google sign-in off" and "every service is up".
+ * A handler that throws stands for a request that got no answer at all.
  */
 export function mockApi(routes: Record<string, Handler> = {}) {
   const all: Record<string, Handler> = {
     'GET /api/me': { status: 401, body: { error: { code: 'unauthenticated' } } },
     'GET /api/config': { status: 200, body: { googleClientId: null } },
+    'GET /api/health': health(),
     ...routes,
   };
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -49,9 +64,11 @@ export function mockApi(routes: Record<string, Handler> = {}) {
 export function renderApp(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <ServiceStatusProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ServiceStatusProvider>
     </MemoryRouter>,
   );
 }

@@ -6,11 +6,13 @@ import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
 import { FormField } from '../components/FormField';
 import { GoogleSignIn } from '../components/GoogleSignIn';
+import { useServiceDown } from '../status/ServiceStatusContext';
 import { isValid, validateEmail, validateNewPassword, validateRequired } from '../lib/validation';
 
 export function RegisterPage() {
   const { t } = useTranslation();
   const { status, user, register } = useAuth();
+  const servicesDown = useServiceDown();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -75,7 +77,7 @@ export function RegisterPage() {
           errorKey={fieldErrors.password}
           hint={t('fields.passwordHint')}
         />
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary" disabled={submitting || servicesDown}>
           {t('register.submit')}
         </button>
       </form>

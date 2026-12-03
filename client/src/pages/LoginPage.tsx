@@ -6,12 +6,14 @@ import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
 import { FormField } from '../components/FormField';
 import { GoogleSignIn } from '../components/GoogleSignIn';
+import { useServiceDown } from '../status/ServiceStatusContext';
 import { isValid, validateEmail, validateRequired } from '../lib/validation';
 
 export function LoginPage() {
   const { t } = useTranslation();
   const { status, user, login } = useAuth();
   const location = useLocation();
+  const servicesDown = useServiceDown();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>({});
@@ -65,7 +67,7 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           errorKey={fieldErrors.password}
         />
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary" disabled={submitting || servicesDown}>
           {t('login.submit')}
         </button>
       </form>

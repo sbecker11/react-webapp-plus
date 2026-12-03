@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPool } from './db.js';
 import { createGoogleVerifier } from './google.js';
+import { createHealthCheck } from './health.js';
 import { createSmtpMailer } from './mail/mailer.js';
 import { migrate } from './migrate.js';
 import { createAuthService } from './services/auth.js';
@@ -16,14 +17,20 @@ if (config.nodeEnv !== 'production') {
   if (ran.length) console.log(`Applied migrations: ${ran.join(', ')}`);
 }
 
+const mailer = createSmtpMailer(config);
 const auth = createAuthService({
   pool,
-  mailer: createSmtpMailer(config),
+  mailer,
   verifyGoogle: config.googleClientId ? createGoogleVerifier(config.googleClientId) : null,
   config,
 });
 
-const server = createApp({ auth, config }).listen(config.port, (error?: Error) => {
+const health = createHealthCheck({
+  database: () => pool.query('SELECT 1'),
+  email: () => mailer.verify(),
+});
+
+const server = createApp({ auth, health, config }).listen(config.port, (error?: Error) => {
   // Express calls this when listening fails too, and then passes the reason.
   if (error) {
     const inUse = (error as NodeJS.ErrnoException).code === 'EADDRINUSE';

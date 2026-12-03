@@ -4,17 +4,19 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import type { Config } from './config.js';
 import { AppError } from './errors.js';
+import type { HealthCheck } from './health.js';
 import { authRoutes } from './http/authRoutes.js';
 import { meRoutes } from './http/meRoutes.js';
 import { SUPPORTED_LOCALES, type AuthService } from './services/auth.js';
 
 export interface AppDeps {
   auth: AuthService;
+  health: HealthCheck;
   config: Pick<Config, 'cookieSecure' | 'rateLimitAuth' | 'googleClientId' | 'trustProxy'>;
 }
 
 /** Builds the Express app from its dependencies. No I/O happens here, so tests can call it freely. */
-export function createApp({ auth, config }: AppDeps) {
+export function createApp({ auth, health, config }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   // Behind a reverse proxy, req.ip must be the real client, or rate limiting sees one address.
@@ -23,8 +25,15 @@ export function createApp({ auth, config }: AppDeps) {
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' });
+  // Says which of the services behind the API are up. The page polls this to explain an
+  // outage and turn off the buttons that cannot work. 503 when the database is down, since
+  // nothing else here works without it; a mail outage alone still answers 200.
+  app.get('/api/health', async (_req, res) => {
+    const report = await health();
+    res
+      .status(report.services.database === 'down' ? 503 : 200)
+      .set('Cache-Control', 'no-store')
+      .json(report);
   });
 
   // Public, non-secret settings the browser needs. The Google client id is public by design.

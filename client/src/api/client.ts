@@ -15,6 +15,20 @@ export class ApiError extends Error {
   }
 }
 
+type TroubleListener = () => void;
+let troubleListener: TroubleListener | null = null;
+
+/**
+ * Registers the one listener told whenever a call fails in a way that points at the server
+ * rather than at the request: no answer at all, or a 5xx. Returns a function that removes it.
+ */
+export function onServerTrouble(listener: TroubleListener): () => void {
+  troubleListener = listener;
+  return () => {
+    if (troubleListener === listener) troubleListener = null;
+  };
+}
+
 /** Calls the JSON API. Resolves with the body, or rejects with an ApiError. */
 export async function api<T>(
   path: string,
@@ -30,8 +44,10 @@ export async function api<T>(
       body: hasBody ? JSON.stringify(options.body) : undefined,
     });
   } catch {
+    troubleListener?.();
     throw new ApiError(0, 'network');
   }
+  if (response.status >= 500) troubleListener?.();
 
   if (response.status === 204) return undefined as T;
   const data: unknown = await response.json().catch(() => null);

@@ -5,6 +5,7 @@ import { confirmPasswordReset } from '../api/auth';
 import { errorKey } from '../api/client';
 import { Alert } from '../components/Alert';
 import { FormField } from '../components/FormField';
+import { useServiceDown } from '../status/ServiceStatusContext';
 import { isValid, validateNewPassword } from '../lib/validation';
 
 /** Where the emailed link lands: /reset-password?token=... */
@@ -12,6 +13,7 @@ export function ResetPasswordPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
+  const servicesDown = useServiceDown();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>({});
@@ -95,7 +97,7 @@ export function ResetPasswordPage() {
           onChange={(e) => setConfirmation(e.target.value)}
           errorKey={fieldErrors.confirmation}
         />
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary" disabled={submitting || servicesDown}>
           {t('reset.submit')}
         </button>
       </form>

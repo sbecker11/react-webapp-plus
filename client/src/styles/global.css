@@ -267,7 +267,7 @@ input[aria-invalid='true'] {
   }
 }
 
-/* Modal dialog (ConfirmDialog) */
+/* Modal dialog (Modal: ConfirmDialog, ServiceStatusNotice) */
 
 .modal-backdrop {
   position: fixed;
@@ -293,6 +293,14 @@ input[aria-invalid='true'] {
   margin: 0 0 var(--space-2);
   font-size: var(--text-lg);
   line-height: 1.2;
+}
+
+.modal-body > :first-child {
+  margin-top: 0;
+}
+
+.modal-body > :last-child {
+  margin-bottom: 0;
 }
 
 .modal-actions {
@@ -355,6 +363,15 @@ input[aria-invalid='true'] {
   color: var(--color-text);
 }
 
+.btn-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-link:disabled:hover {
+  color: var(--color-text-muted);
+}
+
 /* Messages */
 
 .alert {
@@ -383,6 +400,34 @@ input[aria-invalid='true'] {
   font-size: var(--text-sm);
 }
 
+/* Outage notice (ServiceStatusNotice) */
+
+.service-banner {
+  margin: 0;
+  padding: var(--space-2) 0;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}
+
+.service-banner .container {
+  display: block;
+}
+
+.service-banner .btn-link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.service-list {
+  margin: var(--space-3) 0;
+  padding-left: var(--space-6);
+}
+
+.service-list li + li {
+  margin-top: var(--space-1);
+}
+
 /* Google sign-in block */
 
 .google-button {
@@ -391,6 +436,10 @@ input[aria-invalid='true'] {
   min-height: 44px;
   /* Google's button is drawn for a light background. */
   color-scheme: light;
+}
+
+.google-button[inert] {
+  opacity: 0.6;
 }
 
 .divider {

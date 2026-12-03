@@ -5,10 +5,13 @@ import { requestPasswordReset } from '../api/auth';
 import { errorKey } from '../api/client';
 import { Alert } from '../components/Alert';
 import { FormField } from '../components/FormField';
+import { useServiceDown } from '../status/ServiceStatusContext';
 import { validateEmail } from '../lib/validation';
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation();
+  // Sending the link needs the mail server as well.
+  const servicesDown = useServiceDown('email');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -53,7 +56,7 @@ export function ForgotPasswordPage() {
               onChange={(e) => setEmail(e.target.value)}
               errorKey={emailError}
             />
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
+            <button type="submit" className="btn btn-primary" disabled={submitting || servicesDown}>
               {t('forgot.submit')}
             </button>
           </form>
