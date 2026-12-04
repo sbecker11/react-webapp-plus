@@ -60,7 +60,11 @@
     "newPassword": "New password",
     "currentPassword": "Current password",
     "confirmPassword": "Confirm new password",
-    "passwordHint": "At least 8 characters."
+    "passwordHint": "At least 8 characters.",
+    "show": "Show",
+    "hide": "Hide",
+    "showField": "Show: {{field}}",
+    "hideField": "Hide: {{field}}"
   },
   "profile": {
     "title": "Your profile",

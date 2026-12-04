@@ -60,7 +60,11 @@
     "newPassword": "Nueva contraseña",
     "currentPassword": "Contraseña actual",
     "confirmPassword": "Confirma la nueva contraseña",
-    "passwordHint": "Al menos 8 caracteres."
+    "passwordHint": "Al menos 8 caracteres.",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "showField": "Mostrar: {{field}}",
+    "hideField": "Ocultar: {{field}}"
   },
   "profile": {
     "title": "Tu perfil",

@@ -207,6 +207,41 @@ input[aria-invalid='true'] {
   color: var(--color-error);
 }
 
+/* Password field with its show/hide icon button at the right edge (FormField) */
+
+.password-input {
+  position: relative;
+}
+
+/* Room for the button, so a long password does not run under it. */
+.password-input input {
+  padding-right: var(--space-12);
+}
+
+.password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.password-toggle svg {
+  width: calc(var(--space-4) + var(--space-1));
+  height: calc(var(--space-4) + var(--space-1));
+}
+
+.password-toggle:hover {
+  color: var(--color-text);
+}
+
 /* The header's two menus: theme (ThemeSwitch) and language (LanguageSwitcher) */
 
 .header-select select {

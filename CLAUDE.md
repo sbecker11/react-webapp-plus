@@ -95,6 +95,8 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
 - **Migrations are append-only.** Never edit a file in `server/migrations/` that has been
   applied. Add `V00N__description.sql`; files run in name order.
 - **Forms** use the `FormField` component so labels, hints and errors stay accessible.
+  It also gives every `type="password"` field its show/hide eye button; do not build a
+  password input without it.
 - **Every button that calls the API is disabled during an outage.** Give it
   `disabled={... || servicesDown}` with `const servicesDown = useServiceDown()`
   (`client/src/status/ServiceStatusContext.tsx`). That covers the API server and the

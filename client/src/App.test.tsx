@@ -797,3 +797,82 @@ describe('log out', () => {
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });
 });
+
+describe('password fields', () => {
+  it('hides what is typed until the eye button is pressed, and hides it again on a second press', async () => {
+    const fetchMock = mockApi();
+    renderApp('/login');
+    const user = userEvent.setup();
+
+    const password = await screen.findByLabelText('Password');
+    await user.type(password, 'correct-horse-battery');
+    expect(password).toHaveAttribute('type', 'password');
+
+    await user.click(screen.getByRole('button', { name: 'Show: Password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('correct-horse-battery');
+
+    await user.click(screen.getByRole('button', { name: 'Hide: Password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveValue('correct-horse-battery');
+
+    // It is not a submit button, and only the password field has one.
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/login', expect.anything());
+    expect(screen.getAllByRole('button', { name: /^(Show|Hide): / })).toHaveLength(1);
+  });
+
+  it('is an icon at the right of the field, after the input', async () => {
+    mockApi();
+    renderApp('/login');
+
+    const password = await screen.findByLabelText('Password');
+    const toggle = screen.getByRole('button', { name: 'Show: Password' });
+    expect(toggle.querySelector('svg')).not.toBeNull();
+    expect(toggle).toHaveTextContent('');
+    expect(toggle).toHaveAttribute('aria-controls', password.id);
+    expect(password.nextElementSibling).toBe(toggle);
+  });
+
+  it('gives each field on the change-password page its own button', async () => {
+    mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
+    renderApp('/profile/password');
+    const user = userEvent.setup();
+
+    const current = await screen.findByLabelText('Current password');
+    const next = screen.getByLabelText('New password');
+    const again = screen.getByLabelText('Confirm new password');
+
+    await user.click(screen.getByRole('button', { name: 'Show: New password' }));
+
+    expect(next).toHaveAttribute('type', 'text');
+    expect(current).toHaveAttribute('type', 'password');
+    expect(again).toHaveAttribute('type', 'password');
+    expect(screen.getByRole('button', { name: 'Show: Current password' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show: Confirm new password' })).toBeInTheDocument();
+  });
+
+  it('is in the profile password prompt too, where focus still starts in the field', async () => {
+    mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
+    renderApp('/profile');
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Name'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    const prompt = await screen.findByRole('dialog');
+    const password = within(prompt).getByLabelText('Current password');
+    expect(password).toHaveFocus();
+    await user.click(within(prompt).getByRole('button', { name: 'Show: Current password' }));
+    expect(password).toHaveAttribute('type', 'text');
+  });
+
+  it('names the button in the chosen language', async () => {
+    mockApi({ 'GET /api/me': { status: 200, body: { user: { ...alice, locale: 'es' } } } });
+    renderApp('/profile/password');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Mostrar: Contraseña actual' }));
+
+    expect(screen.getByRole('button', { name: 'Ocultar: Contraseña actual' })).toBeInTheDocument();
+  });
+});

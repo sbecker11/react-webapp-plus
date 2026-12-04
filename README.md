@@ -24,6 +24,8 @@ are still changed in the header.
 password, new password, and the new password again; if the two do not match nothing is asked
 or sent. It then asks "Change your password?" before anything is sent, and says so in a second
 dialog once it is done. Your other devices are signed out.
+**Password fields** have an eye button at their right edge that shows what was typed and
+hides it again. Every password field has one, the dialogs' included.
 **Log out** goes to the home page first, then asks "Log out?" there. Cancelling leaves you
 signed in on the home page.
 
