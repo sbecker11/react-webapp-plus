@@ -25,8 +25,7 @@
     "ok": "OK"
   },
   "logout": {
-    "confirmTitle": "Log out?",
-    "confirmBody": "You will need to log in again to see your profile."
+    "confirmTitle": "Log out?"
   },
   "home": {
     "title": "Welcome",
@@ -61,7 +60,6 @@
     "newPassword": "New password",
     "currentPassword": "Current password",
     "confirmPassword": "Confirm new password",
-    "language": "Language",
     "passwordHint": "At least 8 characters."
   },
   "profile": {
@@ -82,10 +80,9 @@
     "changePassword": "Change password"
   },
   "theme": {
-    "dark": "Dark theme",
-    "light": "Light theme",
-    "switchToDark": "Switch to dark theme",
-    "switchToLight": "Switch to light theme"
+    "label": "Theme",
+    "dark": "Dark",
+    "light": "Light"
   },
   "changePassword": {
     "googleManaged": "You sign in with Google, so this account has no password here. Your Google password is changed at Google.",

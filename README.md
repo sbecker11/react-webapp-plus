@@ -5,24 +5,27 @@ Compose, tests on both sides.
 
 **Pages:** home, register, log in, profile, change password, forgot password, reset password.
 **Also:** Sign in with Google, English and Spanish via i18next, token-based CSS.
-**Light and dark themes.** Dark is the default. The theme switch is in the header of every
-page, signed in or not. The choice is kept in the browser (`localStorage`), so it is still
-there after you log out, and when you are signed in it is also saved on your account, so it
-follows you to other browsers. A new account starts with the theme the page was showing.
-**Profile:** change your name, language and email. Saving a new name or email opens a dialog
-that asks for your current password; nothing is sent until you give it, and a wrong one keeps
-the dialog open for another try. A new email also signs out your other devices. Changing only
-the language asks for nothing. Save changes stays disabled until something differs from what
-is saved.
+**Light and dark themes.** Dark is the default. The theme is chosen from a menu in the header
+of every page, next to the language menu, signed in or not. The choice is kept in the browser
+(`localStorage`), so it is still there after you log out, and when you are signed in it is
+also saved on your account, so it follows you to other browsers. A new account starts with
+the theme the page was showing.
+**Profile:** change your name and email. Saving opens a dialog that asks for your current
+password; nothing is sent until you give it, and a wrong one keeps the dialog open for another
+try. A new email also signs out your other devices. Save changes stays disabled, and grey,
+until something differs from what is saved. The language is changed with the menu in the
+header, which also saves it on your account when you are signed in, with nothing asked.
 **Google accounts:** an account that signs in with Google shows its name and email but cannot
 edit them, and has no password here: no Password section, no reset email. The name and email
 are copied from Google at every sign-in, so the way to change them is to log out, change them
-at Google, and sign in again. The language can still be changed.
+at Google, and sign in again. Its profile page has nothing to save; the language and theme
+are still changed in the header.
 **Change password** has its own page, linked from the profile. It has three fields: current
 password, new password, and the new password again; if the two do not match nothing is asked
 or sent. It then asks "Change your password?" before anything is sent, and says so in a second
 dialog once it is done. Your other devices are signed out.
-**Log out** asks for confirmation, then returns to the home page.
+**Log out** goes to the home page first, then asks "Log out?" there. Cancelling leaves you
+signed in on the home page.
 
 ## Run it
 

@@ -18,7 +18,7 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <div className="language-switcher">
+    <div className="header-select">
       <label htmlFor={id} className="visually-hidden">
         {t('nav.language')}
       </label>

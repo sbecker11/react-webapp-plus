@@ -1,9 +1,12 @@
 // Light or dark theme, applied by putting data-theme="light|dark" on <html>. Dark is the
-// default. A choice made with the header's theme switch is kept in this browser's
+// default. A choice made with the header's theme menu is kept in this browser's
 // localStorage, so a signed-out page remembers it, and on the account when someone is signed
 // in, so it follows them to other browsers (AuthContext applies the account's theme).
 
 export type Theme = 'light' | 'dark';
+
+/** In the order the header's menu lists them. */
+export const THEMES: readonly Theme[] = ['dark', 'light'];
 
 /** Used when nothing has been chosen. The server's default for a new account is the same. */
 export const DEFAULT_THEME: Theme = 'dark';

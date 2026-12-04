@@ -25,6 +25,12 @@ export function Layout() {
     document.title = appName;
   }, [appName]);
 
+  /** Leaves whatever page is open for the home page, then asks. Nothing is sent yet. */
+  function onLogoutClick() {
+    navigate('/');
+    setConfirmingLogout(true);
+  }
+
   async function onConfirmLogout() {
     setLoggingOut(true);
     try {
@@ -56,7 +62,7 @@ export function Layout() {
                 <button
                   type="button"
                   className="btn-link"
-                  onClick={() => setConfirmingLogout(true)}
+                  onClick={onLogoutClick}
                   disabled={servicesDown}
                 >
                   {t('nav.logout')}
@@ -86,9 +92,7 @@ export function Layout() {
           busy={loggingOut}
           onConfirm={() => void onConfirmLogout()}
           onCancel={() => setConfirmingLogout(false)}
-        >
-          {t('logout.confirmBody')}
-        </ConfirmDialog>
+        />
       )}
     </div>
   );

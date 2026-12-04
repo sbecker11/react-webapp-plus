@@ -207,7 +207,9 @@ input[aria-invalid='true'] {
   color: var(--color-error);
 }
 
-.language-switcher select {
+/* The header's two menus: theme (ThemeSwitch) and language (LanguageSwitcher) */
+
+.header-select select {
   width: auto;
 }
 
@@ -219,59 +221,6 @@ input[aria-invalid='true'] {
   border-top: 1px solid var(--color-border);
   font-size: var(--text-lg);
   line-height: 1.2;
-}
-
-/* On/off switch (ThemeSwitch, in the header) */
-
-.switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.switch {
-  position: relative;
-  flex: none;
-  width: var(--space-12);
-  height: var(--space-6);
-  padding: 0;
-  background: var(--color-border);
-  border: 1px solid var(--color-text-muted);
-  border-radius: var(--space-6);
-  cursor: pointer;
-}
-
-.switch-on {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-}
-
-.switch-thumb {
-  position: absolute;
-  top: 50%;
-  left: var(--space-1);
-  width: var(--space-4);
-  height: var(--space-4);
-  background: var(--color-surface);
-  border-radius: 50%;
-  translate: 0 -50%;
-  transition: left 0.15s;
-}
-
-.switch-on .switch-thumb {
-  left: calc(100% - var(--space-4) - var(--space-1));
-}
-
-.site-header .switch-row {
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .switch-thumb {
-    transition: none;
-  }
 }
 
 /* Modal dialog (Modal: ConfirmDialog, ServiceStatusNotice) */
@@ -352,8 +301,11 @@ input[aria-invalid='true'] {
   color: var(--color-text);
 }
 
+/* A button that cannot be used goes grey, whatever kind it is, so it does not look ready. */
 .btn:disabled {
-  opacity: 0.6;
+  background: var(--color-border);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
   cursor: not-allowed;
 }
 

@@ -90,7 +90,8 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   No raw colours or pixel spacing in `global.css`. Both light and dark themes must stay readable.
   Each colour token is `light-dark(light value, dark value)`; add both values for any new
   colour. `lib/theme.ts` sets the theme by putting `data-theme` on `<html>`: dark unless
-  light was chosen. The choice is also saved on the account (`users.theme`).
+  light was chosen. The choice is also saved on the account (`users.theme`). The header's
+  theme and language controls are both `<select>` menus sharing the `header-select` class.
 - **Migrations are append-only.** Never edit a file in `server/migrations/` that has been
   applied. Add `V00N__description.sql`; files run in name order.
 - **Forms** use the `FormField` component so labels, hints and errors stay accessible.

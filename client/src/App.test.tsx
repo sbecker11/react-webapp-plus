@@ -62,6 +62,45 @@ describe('language', () => {
     expect(localStorage.getItem('i18nextLng')).toBe('es');
   });
 
+  it('saves the header choice on the account of a signed-in user, asking nothing', async () => {
+    let submitted: unknown;
+    mockApi({
+      'GET /api/me': { status: 200, body: { user: alice } },
+      'PATCH /api/me': (body) => {
+        submitted = body;
+        return { status: 200, body: { user: { ...alice, locale: 'es' } } };
+      },
+    });
+    renderApp('/profile');
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Your profile' });
+
+    await user.selectOptions(screen.getByLabelText('Language'), 'es');
+
+    expect(await screen.findByRole('heading', { name: 'Tu perfil' })).toBeInTheDocument();
+    await waitFor(() => expect(submitted).toEqual({ locale: 'es' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('saves the header choice for a Google account too', async () => {
+    const google = { ...alice, hasPassword: false, googleLinked: true };
+    let submitted: unknown;
+    mockApi({
+      'GET /api/me': { status: 200, body: { user: google } },
+      'PATCH /api/me': (body) => {
+        submitted = body;
+        return { status: 200, body: { user: { ...google, locale: 'es' } } };
+      },
+    });
+    renderApp('/profile');
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Your profile' });
+
+    await user.selectOptions(screen.getByLabelText('Language'), 'es');
+
+    await waitFor(() => expect(submitted).toEqual({ locale: 'es' }));
+  });
+
   it('uses the saved language of a signed-in user', async () => {
     mockApi({ 'GET /api/me': { status: 200, body: { user: { ...alice, locale: 'es' } } } });
     renderApp('/profile');
@@ -199,7 +238,6 @@ describe('profile', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(submitted).toEqual({
       displayName: 'Alicia',
-      locale: 'en',
       currentPassword: 'correct-horse-battery',
     });
   });
@@ -237,7 +275,6 @@ describe('profile', () => {
     );
     expect(submitted).toEqual({
       displayName: alice.displayName,
-      locale: 'en',
       email: 'alice.new@example.test',
       currentPassword: 'correct-horse-battery',
     });
@@ -320,61 +357,18 @@ describe('profile', () => {
       'href',
       'https://myaccount.google.com/',
     );
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    // With nothing left to edit there is no form to save.
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
   });
 
-  it('saves a new language for a Google account, sending only that and asking nothing', async () => {
-    const google = { ...alice, hasPassword: false, googleLinked: true };
-    let submitted: unknown;
-    mockApi({
-      'GET /api/me': { status: 200, body: { user: google } },
-      'PATCH /api/me': (body) => {
-        submitted = body;
-        return { status: 200, body: { user: { ...google, locale: 'es' } } };
-      },
-    });
+  it('has no language menu of its own: the one in the header is the only one', async () => {
+    mockApi({ 'GET /api/me': signedIn });
     renderApp('/profile');
-    const user = userEvent.setup();
 
-    // The header has a language menu too; this is the one in the profile form.
-    const save = await screen.findByRole('button', { name: 'Save changes' });
-    await user.selectOptions(within(save.closest('form')!).getByLabelText('Language'), 'es');
-    await user.click(save);
-
-    expect(await screen.findByRole('status')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(submitted).toEqual({ locale: 'es' });
-  });
-
-  it('counts a different language as an unsaved change, and saves it without asking', async () => {
-    let submitted: unknown;
-    mockApi({
-      'GET /api/me': signedIn,
-      'PATCH /api/me': (body) => {
-        submitted = body;
-        return { status: 200, body: { user: { ...alice, locale: 'es' } } };
-      },
-    });
-    renderApp('/profile');
-    const user = userEvent.setup();
-
-    const name = await screen.findByLabelText('Name');
-    // The header has a language menu too; this is the one in the profile form.
-    const language = within(name.closest('form')!).getByLabelText('Language');
-    const save = screen.getByRole('button', { name: 'Save changes' });
-
-    await user.selectOptions(language, 'es');
-    expect(save).toBeEnabled();
-
-    await user.selectOptions(language, 'en');
-    expect(save).toBeDisabled();
-
-    await user.selectOptions(language, 'es');
-    await user.click(save);
-
-    expect(await screen.findByRole('status')).toHaveTextContent('Se guardaron tus cambios.');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(submitted).toEqual({ displayName: alice.displayName, locale: 'es' });
+    await screen.findByLabelText('Name');
+    const menus = screen.getAllByLabelText('Language');
+    expect(menus).toHaveLength(1);
+    expect(menus[0]!.closest('header')).not.toBeNull();
   });
 });
 
@@ -571,64 +565,59 @@ describe('change password', () => {
 
 describe('theme', () => {
   const header = () => within(screen.getByRole('banner'));
+  /** The theme menu in the header. */
+  const findMenu = () => header().findByLabelText('Theme');
 
-  it('is dark until chosen otherwise; the header switch changes it, signed out too, and remembers', async () => {
+  it('is dark until chosen otherwise; the header menu changes it, signed out too, and remembers', async () => {
     const fetchMock = mockApi();
     renderApp('/');
     const user = userEvent.setup();
 
-    // The label names the theme in use; the description says what a click will do.
-    const toggle = await header().findByRole('button', { name: 'Dark theme' });
-    expect(toggle).toHaveAccessibleDescription('Switch to light theme');
+    const menu = await findMenu();
+    expect(menu).toHaveValue('dark');
+    expect(within(menu).getAllByRole('option').map((option) => option.textContent)).toEqual(['Dark', 'Light']);
 
-    await user.click(toggle);
+    await user.selectOptions(menu, 'Light');
 
-    expect(toggle).toHaveAccessibleName('Light theme');
-    expect(toggle).toHaveAccessibleDescription('Switch to dark theme');
-    expect(screen.queryByText('Dark theme')).not.toBeInTheDocument();
+    expect(menu).toHaveValue('light');
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('theme')).toBe('light');
 
-    await user.click(toggle);
+    await user.selectOptions(menu, 'Dark');
 
-    expect(toggle).toHaveAccessibleName('Dark theme');
+    expect(menu).toHaveValue('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('theme')).toBe('dark');
     // Nobody is signed in, so there is no account to save it on.
     expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
   });
 
-  it('is labelled with the light theme when light was chosen on an earlier visit', async () => {
+  it('shows the light theme as chosen when light was chosen on an earlier visit', async () => {
     localStorage.setItem('theme', 'light');
     mockApi();
     renderApp('/');
 
-    expect(await screen.findByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+    expect(await findMenu()).toHaveValue('light');
   });
 
-  it('is in the header on the profile page, which has no theme setting of its own', async () => {
+  it('is a menu in the header, like the language, on a page with no theme setting of its own', async () => {
     mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
     renderApp('/profile');
 
     await screen.findByRole('heading', { name: 'Your profile' });
-    expect(screen.getAllByRole('button', { name: 'Dark theme' })).toHaveLength(1);
-    expect(header().getByRole('button', { name: 'Dark theme' })).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Theme')).toHaveLength(1);
+    // Both header controls are the same kind of thing.
+    expect(header().getAllByRole('combobox').map((menu) => menu.tagName)).toEqual(['SELECT', 'SELECT']);
+    expect(header().queryByRole('button', { name: /theme/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument();
   });
 
-  it('labels the theme switch in the chosen language', async () => {
+  it('names the theme menu and its choices in the chosen language', async () => {
     mockApi({ 'GET /api/me': { status: 200, body: { user: { ...alice, locale: 'es' } } } });
     renderApp('/profile');
 
-    const user = userEvent.setup();
-
-    const toggle = await screen.findByRole('button', { name: 'Tema oscuro' });
-    expect(toggle).toHaveAccessibleDescription('Cambiar al tema claro');
-
-    await user.click(toggle);
-
-    expect(toggle).toHaveAccessibleName('Tema claro');
-    expect(toggle).toHaveAccessibleDescription('Cambiar al tema oscuro');
+    const menu = await header().findByLabelText('Tema');
+    expect(within(menu).getAllByRole('option').map((option) => option.textContent)).toEqual(['Oscuro', 'Claro']);
   });
 
   it("shows the theme saved on the account, over the one this browser last used", async () => {
@@ -636,7 +625,7 @@ describe('theme', () => {
     mockApi({ 'GET /api/me': { status: 200, body: { user: { ...alice, theme: 'light' } } } });
     renderApp('/');
 
-    expect(await header().findByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+    await waitFor(async () => expect(await findMenu()).toHaveValue('light'));
     expect(document.documentElement.dataset.theme).toBe('light');
     // Kept in the browser too, so it is still there after logging out.
     expect(localStorage.getItem('theme')).toBe('light');
@@ -653,11 +642,12 @@ describe('theme', () => {
     });
     renderApp('/');
     const user = userEvent.setup();
+    await screen.findByRole('link', { name: 'Profile' });
 
-    await user.click(await header().findByRole('button', { name: 'Dark theme' }));
+    await user.selectOptions(await findMenu(), 'Light');
 
     await waitFor(() => expect(submitted).toEqual({ theme: 'light' }));
-    expect(header().getByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+    expect(await findMenu()).toHaveValue('light');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -673,7 +663,7 @@ describe('theme', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
-    expect(header().getByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+    expect(await findMenu()).toHaveValue('light');
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
@@ -703,16 +693,23 @@ describe('log out', () => {
     return mockApi({ 'GET /api/me': { status: 200, body: { user: alice } }, ...extra });
   }
 
-  it('asks for confirmation before doing anything', async () => {
+  it('goes to the home page, then asks for confirmation before doing anything', async () => {
     const fetchMock = signedIn();
     renderApp('/profile');
     const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Your profile' });
 
-    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
 
+    // The question is asked over the home page, with the user still signed in.
     const dialog = screen.getByRole('dialog', { name: 'Log out?' });
     expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your profile' })).not.toBeInTheDocument();
+    expect(screen.getByText(`Welcome back, ${alice.displayName}.`)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    // The title is the whole question: no sentence under it.
+    expect(dialog.querySelector('p')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });
 
@@ -733,17 +730,7 @@ describe('log out', () => {
     );
   });
 
-  it('clears the signed-in user before the home page appears', async () => {
-    // Record every state the screen passes through, so a brief wrong frame cannot hide.
-    const frames: { home: boolean; signedIn: boolean }[] = [];
-    const observer = new MutationObserver(() => {
-      frames.push({
-        home: screen.queryByRole('heading', { name: 'Welcome' }) !== null,
-        signedIn: screen.queryByRole('link', { name: 'Profile' }) !== null,
-      });
-    });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-
+  it('stays on the home page from the click to the end, and leaves nothing of the user there', async () => {
     let homeShownWhenServerWasAsked: boolean | undefined;
     signedIn({
       'POST /api/auth/logout': () => {
@@ -753,21 +740,34 @@ describe('log out', () => {
     });
     renderApp('/profile');
     const user = userEvent.setup();
+    const logOut = await screen.findByRole('button', { name: 'Log out' });
 
-    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    // Record every state the screen passes through, so a brief wrong frame cannot hide.
+    const frames: { home: boolean; signedIn: boolean; login: boolean }[] = [];
+    const observer = new MutationObserver(() => {
+      frames.push({
+        home: screen.queryByRole('heading', { name: 'Welcome' }) !== null,
+        signedIn: screen.queryByRole('link', { name: 'Profile' }) !== null,
+        login: screen.queryByRole('heading', { name: 'Log in' }) !== null,
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    await user.click(logOut);
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Log out' }));
-    await screen.findByRole('heading', { name: 'Welcome' });
+    await screen.findByRole('link', { name: 'Log in' });
     observer.disconnect();
 
-    // Order: the server ends the session, the user is cleared, and only then is home shown.
-    expect(homeShownWhenServerWasAsked).toBe(false);
-    expect(frames.filter((frame) => frame.home && frame.signedIn)).toEqual([]);
-    expect(frames.at(-1)).toEqual({ home: true, signedIn: false });
+    // Order: home is shown, the question is answered, the server ends the session, and the
+    // user is cleared. No other page shows on the way, the login page included.
+    expect(homeShownWhenServerWasAsked).toBe(true);
+    expect(frames.filter((frame) => !frame.home || frame.login)).toEqual([]);
+    expect(frames.at(-1)).toEqual({ home: true, signedIn: false, login: false });
     expect(screen.queryByText(alice.displayName, { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByText(alice.email, { exact: false })).not.toBeInTheDocument();
   });
 
-  it('stays signed in on the same page when cancelled', async () => {
+  it('stays signed in, on the home page, when cancelled', async () => {
     const fetchMock = signedIn();
     renderApp('/profile');
     const user = userEvent.setup();
@@ -777,7 +777,8 @@ describe('log out', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Your profile' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument();
     expect(logOut).toHaveFocus();
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });
@@ -791,7 +792,8 @@ describe('log out', () => {
     await user.keyboard('{Escape}');
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Your profile' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });
 });

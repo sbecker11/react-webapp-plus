@@ -3,8 +3,8 @@ import { Modal } from './Modal';
 
 interface ConfirmDialogProps {
   title: string;
-  /** One sentence saying what confirming will do. */
-  children: ReactNode;
+  /** One sentence saying what confirming will do. Left out when the title says it all. */
+  children?: ReactNode;
   confirmLabel: string;
   cancelLabel: string;
   /** True while the confirmed action is running; both buttons wait. */
@@ -41,7 +41,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p>{children}</p>
+      {children !== undefined && <p>{children}</p>}
     </Modal>
   );
 }
