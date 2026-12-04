@@ -10,6 +10,11 @@ import { defineConfig } from 'vitest/config';
  * answered after ten seconds the page opens anyway, and says so itself.
  *
  * Vite does the opening, so its own setting applies: BROWSER=none switches it off.
+ *
+ * A page left open from the last run does not wait to be opened: it reloads the moment this
+ * server is back, a second or so before the API is. Its /api requests are held until the
+ * API answers (or the ten seconds are up) rather than failed, so that page does not report
+ * an outage and the terminal shows no "http proxy error" for a start-up that went fine.
  */
 function openWhenApiAnswers(apiUrl: string): Plugin {
   // Vite makes a new server when this file or .env changes. Open the browser once per run.
@@ -18,21 +23,28 @@ function openWhenApiAnswers(apiUrl: string): Plugin {
     name: 'open-when-api-answers',
     apply: 'serve',
     configureServer(server) {
-      if (server.config.mode === 'test' || run.devBrowserOpened) return;
-      server.httpServer?.once('listening', async () => {
-        run.devBrowserOpened = true;
-        const giveUpAt = Date.now() + 10_000;
-        while (Date.now() < giveUpAt) {
-          try {
-            // Any answer will do, even "the database is down": the page can show that.
-            await fetch(`${apiUrl}/api/health`, { signal: AbortSignal.timeout(1000) });
-            break;
-          } catch {
-            await new Promise((resolve) => setTimeout(resolve, 250));
+      const { httpServer } = server;
+      if (server.config.mode === 'test' || run.devBrowserOpened || !httpServer) return;
+      const apiAnswered = new Promise<void>((resolve) => {
+        httpServer.once('listening', async () => {
+          run.devBrowserOpened = true;
+          const giveUpAt = Date.now() + 10_000;
+          while (Date.now() < giveUpAt) {
+            try {
+              // Any answer will do, even "the database is down": the page can show that.
+              await fetch(`${apiUrl}/api/health`, { signal: AbortSignal.timeout(1000) });
+              break;
+            } catch {
+              await new Promise((wait) => setTimeout(wait, 250));
+            }
           }
-        }
-        server.openBrowser();
+          resolve();
+          server.openBrowser();
+        });
       });
+      // Added here, this runs before Vite's own proxy. After start-up it passes straight on,
+      // so an API that stops later still shows up as a proxy error, as it should.
+      server.middlewares.use('/api', (_req, _res, next) => void apiAnswered.then(() => next()));
     },
   };
 }
