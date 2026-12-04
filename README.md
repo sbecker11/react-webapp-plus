@@ -162,7 +162,7 @@ default ports; react-webapp-basic uses its own:
 | Docker containers | `react-webapp-basic-db-1` | `react-webapp-plus-db-1`, `-mail-1`, `-api-1`, `-web-1` |
 | Mail catcher | none | ports 1025 and 8025 |
 | Everything-in-Docker app | none | http://localhost:8080 |
-| Session cookie | `basic_sid` | `plus_sid` |
+| Session cookie | `react_basic_sid` | `plus_sid` |
 
 You can be signed in to both in the same browser. The cookie names differ because browsers
 share cookies between every port on `localhost`.
