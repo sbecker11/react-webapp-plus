@@ -231,9 +231,25 @@ fail the run.
 
 Off by default; the pages say so and email/password works on its own.
 
-1. In Google Cloud Console, create an OAuth client ID of type **Web application**.
-2. Add `http://localhost:5173` under **Authorized JavaScript origins**.
-3. Put the client ID in `.env` as `GOOGLE_CLIENT_ID=` and restart `npm run dev`.
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or pick a project.
+2. Open **Google Auth Platform** (also reached as **APIs & Services → OAuth consent screen**)
+   and set it up if asked: an app name, your email, audience **External**.
+3. Under **Clients**, create a client. Set **Application type** to **Web application**. The
+   type cannot be changed later, and any other type (Desktop, for example) has no origins to
+   register: Google then answers `Error 401: invalid_client`, "no registered origin".
+4. Under **Authorized JavaScript origins** add both `http://localhost` and
+   `http://localhost:5173`; Google wants the one without a port as well. Add
+   `http://localhost:8080` too if you use the containerised run. Leave **Authorized redirect
+   URIs** empty, and save.
+5. Under **Audience**, add your own Google address to **Test users**. While the app is in
+   "Testing" nobody else can sign in (`Error 403: access_denied`).
+6. Put the **Client ID** in `.env` as `GOOGLE_CLIENT_ID=` and restart `npm run dev`. It ends
+   in `.apps.googleusercontent.com` and is not a secret. The client secret is not used: do
+   not put it in `.env` or anywhere else.
+
+Google can take from a few minutes to a few hours to apply a new or changed origin, so a
+first try may still fail with "no registered origin". Open the app as `localhost`, not
+`127.0.0.1`: to Google those are different origins.
 
 How it works: the page shows Google's button; Google returns a signed ID token to the page; the
 page posts it to `POST /api/auth/google`; the server verifies the signature and that the token
