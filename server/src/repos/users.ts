@@ -8,6 +8,7 @@ export interface UserRow {
   google_sub: string | null;
   display_name: string;
   locale: string;
+  theme: string;
   created_at: Date;
 }
 
@@ -17,6 +18,7 @@ export interface User {
   email: string;
   displayName: string;
   locale: string;
+  theme: string;
   hasPassword: boolean;
   googleLinked: boolean;
   createdAt: string;
@@ -28,13 +30,14 @@ export function toUser(row: UserRow): User {
     email: row.email,
     displayName: row.display_name,
     locale: row.locale,
+    theme: row.theme,
     hasPassword: row.password_hash !== null,
     googleLinked: row.google_sub !== null,
     createdAt: row.created_at.toISOString(),
   };
 }
 
-const COLUMNS = 'id, email, password_hash, google_sub, display_name, locale, created_at';
+const COLUMNS = 'id, email, password_hash, google_sub, display_name, locale, theme, created_at';
 
 export async function insertUser(
   q: Queryable,
@@ -44,13 +47,14 @@ export async function insertUser(
     googleSub: string | null;
     displayName: string;
     locale: string;
+    theme: string;
   },
 ): Promise<UserRow> {
   const { rows } = await q.query<UserRow>(
-    `INSERT INTO users (email, password_hash, google_sub, display_name, locale)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO users (email, password_hash, google_sub, display_name, locale, theme)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING ${COLUMNS}`,
-    [input.email, input.passwordHash, input.googleSub, input.displayName, input.locale],
+    [input.email, input.passwordHash, input.googleSub, input.displayName, input.locale, input.theme],
   );
   return rows[0]!;
 }
@@ -117,7 +121,13 @@ export async function findUserById(q: Queryable, userId: string): Promise<UserRo
 export async function updateUserProfile(
   q: Queryable,
   userId: string,
-  changes: { displayName?: string; locale?: string; email?: string; passwordHash?: string },
+  changes: {
+    displayName?: string;
+    locale?: string;
+    theme?: string;
+    email?: string;
+    passwordHash?: string;
+  },
 ): Promise<UserRow> {
   const { rows } = await q.query<UserRow>(
     `UPDATE users
@@ -125,6 +135,7 @@ export async function updateUserProfile(
          locale        = COALESCE($3, locale),
          email         = COALESCE($4, email),
          password_hash = COALESCE($5, password_hash),
+         theme         = COALESCE($6, theme),
          updated_at    = now()
      WHERE id = $1
      RETURNING ${COLUMNS}`,
@@ -134,6 +145,7 @@ export async function updateUserProfile(
       changes.locale ?? null,
       changes.email ?? null,
       changes.passwordHash ?? null,
+      changes.theme ?? null,
     ],
   );
   return rows[0]!;

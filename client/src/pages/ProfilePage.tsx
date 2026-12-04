@@ -6,7 +6,6 @@ import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
 import { FormField } from '../components/FormField';
 import { PasswordDialog } from '../components/PasswordDialog';
-import { ThemeSwitch } from '../components/ThemeSwitch';
 import { currentLocale, SUPPORTED_LOCALES, type Locale } from '../i18n';
 import { useServiceDown } from '../status/ServiceStatusContext';
 import { isValid, validateEmail, validateRequired } from '../lib/validation';
@@ -191,8 +190,6 @@ export function ProfilePage() {
         </>
       )}
 
-      <h2>{t('profile.appearance')}</h2>
-      <ThemeSwitch />
 
       {/* An outage that starts while the question is open withdraws it: saving cannot work. */}
       {askingPassword && !servicesDown && (

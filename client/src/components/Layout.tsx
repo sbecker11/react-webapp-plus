@@ -6,8 +6,9 @@ import { useServiceDown } from '../status/ServiceStatusContext';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ServiceStatusNotice } from './ServiceStatusNotice';
+import { ThemeSwitch } from './ThemeSwitch';
 
-/** The frame around every page: header, navigation, language switcher. */
+/** The frame around every page: header, navigation, theme switch, language switcher. */
 export function Layout() {
   const { t } = useTranslation();
   const { user, sessionKnown, logout } = useAuth();
@@ -68,6 +69,7 @@ export function Layout() {
               </>
             )}
           </nav>
+          <ThemeSwitch />
           <LanguageSwitcher />
         </div>
       </header>

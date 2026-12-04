@@ -5,9 +5,10 @@ Compose, tests on both sides.
 
 **Pages:** home, register, log in, profile, change password, forgot password, reset password.
 **Also:** Sign in with Google, English and Spanish via i18next, token-based CSS.
-**Light and dark themes.** The app follows your system setting until you flip the
-theme switch on the profile page; that choice is saved in the browser
-(`localStorage`), not on the account.
+**Light and dark themes.** Dark is the default. The theme switch is in the header of every
+page, signed in or not. The choice is kept in the browser (`localStorage`), so it is still
+there after you log out, and when you are signed in it is also saved on your account, so it
+follows you to other browsers. A new account starts with the theme the page was showing.
 **Profile:** change your name, language and email. Saving a new name or email opens a dialog
 that asks for your current password; nothing is sent until you give it, and a wrong one keeps
 the dialog open for another try. A new email also signs out your other devices. Changing only
@@ -302,7 +303,7 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 | POST | `/api/auth/password-reset/request` | Email a reset link |
 | POST | `/api/auth/password-reset/confirm` | Set a new password with the emailed token |
 | GET | `/api/me` | Current user |
-| PATCH | `/api/me` | Update name or language; with `currentPassword`, also email and password |
+| PATCH | `/api/me` | Update language or theme; with `currentPassword`, also name, email and password |
 | GET | `/api/config` | Public settings (Google client ID, languages) |
 | GET | `/api/health` | Which services are up: `{ status, services: { database, email } }`; 503 while the database is down |
 

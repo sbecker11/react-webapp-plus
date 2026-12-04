@@ -14,6 +14,10 @@ import { hashToken, newToken } from '../security/tokens.js';
 export const SUPPORTED_LOCALES = ['en', 'es'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
+/** The first is the default: what an account gets when nothing else is chosen. */
+export const SUPPORTED_THEMES = ['dark', 'light'] as const;
+export type Theme = (typeof SUPPORTED_THEMES)[number];
+
 export interface Session {
   /** Raw token for the cookie. Only its hash is stored. */
   token: string;
@@ -45,6 +49,7 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
       password: string;
       displayName: string;
       locale: Locale;
+      theme: Theme;
     }): Promise<{ user: User; session: Session }> {
       const passwordHash = await hashPassword(input.password);
       let row;
@@ -55,6 +60,7 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
           googleSub: null,
           displayName: input.displayName,
           locale: input.locale,
+          theme: input.theme,
         });
       } catch (error) {
         // Let the database decide uniqueness: a check-then-insert would race.
@@ -84,7 +90,9 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
      */
     async loginWithGoogle(input: {
       credential: string;
+      /** The page's language and theme: used only when this sign-in creates the account. */
       locale: Locale;
+      theme: Theme;
     }): Promise<{ user: User; session: Session; created: boolean }> {
       if (!verifyGoogle) throw new AppError(503, 'google_not_configured');
       const profile = await verifyGoogle(input.credential);
@@ -113,6 +121,7 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
             googleSub: profile.sub,
             displayName: profile.name?.trim() || (email.split('@')[0] ?? email),
             locale: input.locale,
+            theme: input.theme,
           });
           created = true;
         }
@@ -145,6 +154,7 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
      * Saves whichever profile values are given. Changing the name, email or password needs
      * the current password; changing the email or password also signs out every other device.
      * An account linked to Google can change none of the three: Google owns them.
+     * The language and theme are preferences: any account changes them with a session alone.
      * `sessionToken` is the session making the request: it is the one that stays signed in.
      */
     async updateProfile(
@@ -152,6 +162,7 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
       changes: {
         displayName?: string;
         locale?: Locale;
+        theme?: Theme;
         email?: string;
         newPassword?: string;
         currentPassword?: string;
@@ -181,6 +192,7 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
           const updated = await users.updateUserProfile(tx, userId, {
             displayName: changes.displayName,
             locale: changes.locale,
+            theme: changes.theme,
             email: changes.email,
             passwordHash,
           });

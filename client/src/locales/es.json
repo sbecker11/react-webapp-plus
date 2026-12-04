@@ -79,10 +79,11 @@
     "googleManaged": "Tu nombre y tu correo vienen de tu cuenta de Google y no se pueden cambiar aquí. Para cambiarlos, cierra sesión, cámbialos en Google y vuelve a iniciar sesión.",
     "googleManagedLink": "Administrar tu cuenta de Google",
     "passwordSection": "Contraseña",
-    "changePassword": "Cambiar contraseña",
-    "appearance": "Apariencia",
-    "darkTheme": "Tema oscuro",
-    "lightTheme": "Tema claro",
+    "changePassword": "Cambiar contraseña"
+  },
+  "theme": {
+    "dark": "Tema oscuro",
+    "light": "Tema claro",
     "switchToDark": "Cambiar al tema oscuro",
     "switchToLight": "Cambiar al tema claro"
   },

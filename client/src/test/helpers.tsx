@@ -11,6 +11,7 @@ export const alice: User = {
   email: 'alice@example.test',
   displayName: 'Alice Example',
   locale: 'en',
+  theme: 'dark',
   hasPassword: true,
   googleLinked: false,
   createdAt: '2026-01-15T12:00:00.000Z',

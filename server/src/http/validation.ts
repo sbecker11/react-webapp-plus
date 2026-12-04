@@ -1,17 +1,19 @@
 import { z } from 'zod';
 import { AppError } from '../errors.js';
-import { SUPPORTED_LOCALES } from '../services/auth.js';
+import { SUPPORTED_LOCALES, SUPPORTED_THEMES } from '../services/auth.js';
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const password = z.string().min(8).max(200);
 const displayName = z.string().trim().min(1).max(80);
 const locale = z.enum(SUPPORTED_LOCALES);
+const theme = z.enum(SUPPORTED_THEMES);
 
 export const registerSchema = z.object({
   email,
   password,
   displayName,
   locale: locale.default('en'),
+  theme: theme.default('dark'),
 });
 
 export const loginSchema = z.object({
@@ -23,6 +25,7 @@ export const loginSchema = z.object({
 export const googleSchema = z.object({
   credential: z.string().min(1).max(5000),
   locale: locale.default('en'),
+  theme: theme.default('dark'),
 });
 
 export const resetRequestSchema = z.object({ email });
@@ -36,6 +39,7 @@ export const profileSchema = z
   .object({
     displayName: displayName.optional(),
     locale: locale.optional(),
+    theme: theme.optional(),
     email: email.optional(),
     newPassword: password.optional(),
     currentPassword: z.string().min(1).max(200).optional(),

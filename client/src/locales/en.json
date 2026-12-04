@@ -79,10 +79,11 @@
     "googleManaged": "Your name and email come from your Google account and cannot be changed here. To change them, log out, change them at Google, then sign in again.",
     "googleManagedLink": "Manage your Google account",
     "passwordSection": "Password",
-    "changePassword": "Change password",
-    "appearance": "Appearance",
-    "darkTheme": "Dark theme",
-    "lightTheme": "Light theme",
+    "changePassword": "Change password"
+  },
+  "theme": {
+    "dark": "Dark theme",
+    "light": "Light theme",
     "switchToDark": "Switch to dark theme",
     "switchToLight": "Switch to light theme"
   },

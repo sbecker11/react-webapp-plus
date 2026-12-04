@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import * as authApi from '../api/auth';
 import type { ProfileChanges, User } from '../api/auth';
 import i18n, { currentLocale, type Locale } from '../i18n';
+import { currentTheme, setTheme } from '../lib/theme';
 import { useServiceDown, useServiceStatus } from '../status/ServiceStatusContext';
 
 interface AuthContextValue {
@@ -29,6 +30,11 @@ function applyLanguageOf(user: User | null): void {
   if (user && user.locale !== currentLocale()) void i18n.changeLanguage(user.locale);
 }
 
+/** So does their saved theme. Signed out, the browser keeps showing the last one. */
+function applyThemeOf(user: User | null): void {
+  if (user) setTheme(user.theme);
+}
+
 /** Holds who is signed in. The session itself lives in an httpOnly cookie the page cannot read. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<'loading' | 'ready'>('loading');
@@ -41,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Every caller has just heard from the server who is signed in, so the session is known.
   const setUser = useCallback((next: User | null) => {
     applyLanguageOf(next);
+    applyThemeOf(next);
     setUserState(next);
     setSessionKnown(true);
   }, []);
@@ -85,13 +92,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionKnown,
       googleClientId,
       async register(input) {
-        setUser(await authApi.register({ ...input, locale: currentLocale() }));
+        // A new account starts with the language and theme the page is showing.
+        setUser(await authApi.register({ ...input, locale: currentLocale(), theme: currentTheme() }));
       },
       async login(email, password) {
         setUser(await authApi.login({ email, password }));
       },
       async loginWithGoogle(credential) {
-        setUser(await authApi.loginWithGoogle({ credential, locale: currentLocale() }));
+        setUser(await authApi.loginWithGoogle({ credential, locale: currentLocale(), theme: currentTheme() }));
       },
       async logout() {
         await authApi.logout();

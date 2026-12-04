@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applySavedTheme, currentTheme, setTheme } from './theme';
+import { applySavedTheme, currentTheme, setTheme, subscribeToTheme } from './theme';
 
 function systemPrefersDark(dark: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -8,16 +8,13 @@ function systemPrefersDark(dark: boolean) {
 }
 
 describe('theme', () => {
-  it('follows the system when nothing has been chosen', () => {
-    systemPrefersDark(true);
+  it('is dark when nothing has been chosen, whatever the system prefers', () => {
+    systemPrefersDark(false);
+
     applySavedTheme();
 
-    // No attribute: the stylesheet follows the system by itself.
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset.theme).toBe('dark');
     expect(currentTheme()).toBe('dark');
-
-    systemPrefersDark(false);
-    expect(currentTheme()).toBe('light');
   });
 
   it('applies a saved choice at startup, whatever the system prefers', () => {
@@ -31,20 +28,32 @@ describe('theme', () => {
   });
 
   it('saves and applies a new choice', () => {
-    setTheme('dark');
+    setTheme('light');
 
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('theme')).toBe('dark');
-    expect(currentTheme()).toBe('dark');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem('theme')).toBe('light');
+    expect(currentTheme()).toBe('light');
   });
 
-  it('ignores a saved value it does not recognise', () => {
-    systemPrefersDark(false);
+  it('falls back to dark for a saved value it does not recognise', () => {
     localStorage.setItem('theme', 'purple');
 
     applySavedTheme();
 
-    expect(document.documentElement.dataset.theme).toBeUndefined();
-    expect(currentTheme()).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(currentTheme()).toBe('dark');
+  });
+
+  it('tells its subscribers when the theme changes, and only then', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToTheme(listener);
+
+    setTheme('light');
+    setTheme('light');
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+    setTheme('dark');
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

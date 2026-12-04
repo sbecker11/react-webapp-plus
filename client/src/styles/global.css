@@ -211,7 +211,7 @@ input[aria-invalid='true'] {
   width: auto;
 }
 
-/* On/off switch (profile page theme setting) */
+/* Section headings inside a card (profile page) */
 
 .card h2 {
   margin: var(--space-6) 0 var(--space-3);
@@ -220,6 +220,8 @@ input[aria-invalid='true'] {
   font-size: var(--text-lg);
   line-height: 1.2;
 }
+
+/* On/off switch (ThemeSwitch, in the header) */
 
 .switch-row {
   display: flex;
@@ -259,6 +261,11 @@ input[aria-invalid='true'] {
 
 .switch-on .switch-thumb {
   left: calc(100% - var(--space-4) - var(--space-1));
+}
+
+.site-header .switch-row {
+  gap: var(--space-2);
+  color: var(--color-text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

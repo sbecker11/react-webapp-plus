@@ -100,6 +100,23 @@ describe('sign in with Google', () => {
     expect(res.body.user).toMatchObject({ displayName: 'Alice G.', locale: 'es' });
   });
 
+  it('takes the page theme when it creates the account, and keeps the saved one after that', async () => {
+    ctx.googleAccounts.set('token-1', googleAlice);
+    ctx.googleAccounts.set('token-2', googleAlice);
+    const browser = ctx.browser();
+
+    const created = await browser.post('/api/auth/google').send({ credential: 'token-1', theme: 'light' });
+    expect(created.body.user.theme).toBe('light');
+
+    // A Google account may change its theme: it is a preference, not Google's.
+    const changed = await browser.patch('/api/me').send({ theme: 'dark' });
+    expect(changed.status).toBe(200);
+
+    // Signing in from a page that shows the light theme does not change the account.
+    const again = await ctx.browser().post('/api/auth/google').send({ credential: 'token-2', theme: 'light' });
+    expect(again.body.user.theme).toBe('dark');
+  });
+
   it('copies the name and email from Google again at each sign-in', async () => {
     ctx.googleAccounts.set('token-1', googleAlice);
     ctx.googleAccounts.set('token-2', { ...googleAlice, name: 'Alice Garcia', email: 'alice.garcia@example.test' });

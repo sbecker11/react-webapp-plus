@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { alice, mockApi, renderApp } from './test/helpers';
@@ -570,36 +570,50 @@ describe('change password', () => {
 });
 
 describe('theme', () => {
-  it('switches theme from the profile page, relabels the control, and remembers the choice', async () => {
-    mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
-    renderApp('/profile');
+  const header = () => within(screen.getByRole('banner'));
+
+  it('is dark until chosen otherwise; the header switch changes it, signed out too, and remembers', async () => {
+    const fetchMock = mockApi();
+    renderApp('/');
     const user = userEvent.setup();
 
     // The label names the theme in use; the description says what a click will do.
-    const toggle = await screen.findByRole('button', { name: 'Light theme' });
-    expect(toggle).toHaveAccessibleDescription('Switch to dark theme');
-
-    await user.click(toggle);
-
-    expect(toggle).toHaveAccessibleName('Dark theme');
+    const toggle = await header().findByRole('button', { name: 'Dark theme' });
     expect(toggle).toHaveAccessibleDescription('Switch to light theme');
-    expect(screen.queryByText('Light theme')).not.toBeInTheDocument();
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('theme')).toBe('dark');
 
     await user.click(toggle);
 
     expect(toggle).toHaveAccessibleName('Light theme');
+    expect(toggle).toHaveAccessibleDescription('Switch to dark theme');
+    expect(screen.queryByText('Dark theme')).not.toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('theme')).toBe('light');
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAccessibleName('Dark theme');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('theme')).toBe('dark');
+    // Nobody is signed in, so there is no account to save it on.
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
   });
 
-  it('is labelled with the dark theme when dark was chosen on an earlier visit', async () => {
-    localStorage.setItem('theme', 'dark');
+  it('is labelled with the light theme when light was chosen on an earlier visit', async () => {
+    localStorage.setItem('theme', 'light');
+    mockApi();
+    renderApp('/');
+
+    expect(await screen.findByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+  });
+
+  it('is in the header on the profile page, which has no theme setting of its own', async () => {
     mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
     renderApp('/profile');
 
-    expect(await screen.findByRole('button', { name: 'Dark theme' })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Your profile' });
+    expect(screen.getAllByRole('button', { name: 'Dark theme' })).toHaveLength(1);
+    expect(header().getByRole('button', { name: 'Dark theme' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Appearance' })).not.toBeInTheDocument();
   });
 
   it('labels the theme switch in the chosen language', async () => {
@@ -608,13 +622,79 @@ describe('theme', () => {
 
     const user = userEvent.setup();
 
-    const toggle = await screen.findByRole('button', { name: 'Tema claro' });
-    expect(toggle).toHaveAccessibleDescription('Cambiar al tema oscuro');
+    const toggle = await screen.findByRole('button', { name: 'Tema oscuro' });
+    expect(toggle).toHaveAccessibleDescription('Cambiar al tema claro');
 
     await user.click(toggle);
 
-    expect(toggle).toHaveAccessibleName('Tema oscuro');
-    expect(toggle).toHaveAccessibleDescription('Cambiar al tema claro');
+    expect(toggle).toHaveAccessibleName('Tema claro');
+    expect(toggle).toHaveAccessibleDescription('Cambiar al tema oscuro');
+  });
+
+  it("shows the theme saved on the account, over the one this browser last used", async () => {
+    localStorage.setItem('theme', 'dark');
+    mockApi({ 'GET /api/me': { status: 200, body: { user: { ...alice, theme: 'light' } } } });
+    renderApp('/');
+
+    expect(await header().findByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    // Kept in the browser too, so it is still there after logging out.
+    expect(localStorage.getItem('theme')).toBe('light');
+  });
+
+  it('saves the choice on the account when someone is signed in, sending only the theme', async () => {
+    let submitted: unknown;
+    mockApi({
+      'GET /api/me': { status: 200, body: { user: alice } },
+      'PATCH /api/me': (body) => {
+        submitted = body;
+        return { status: 200, body: { user: { ...alice, theme: 'light' } } };
+      },
+    });
+    renderApp('/');
+    const user = userEvent.setup();
+
+    await user.click(await header().findByRole('button', { name: 'Dark theme' }));
+
+    await waitFor(() => expect(submitted).toEqual({ theme: 'light' }));
+    expect(header().getByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the chosen theme on screen after logging out', async () => {
+    mockApi({
+      'GET /api/me': { status: 200, body: { user: { ...alice, theme: 'light' } } },
+      'POST /api/auth/logout': { status: 204 },
+    });
+    renderApp('/');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    expect(header().getByRole('button', { name: 'Light theme' })).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
+  it('starts a new account with the theme the page is showing', async () => {
+    localStorage.setItem('theme', 'light');
+    let submitted: unknown;
+    mockApi({
+      'POST /api/auth/register': (body) => {
+        submitted = body;
+        return { status: 201, body: { user: { ...alice, theme: 'light' } } };
+      },
+    });
+    renderApp('/register');
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Name'), alice.displayName);
+    await user.type(screen.getByLabelText('Email'), alice.email);
+    await user.type(screen.getByLabelText('Password'), 'correct-horse-battery');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    await waitFor(() => expect(submitted).toMatchObject({ theme: 'light', locale: 'en' }));
   });
 });
 

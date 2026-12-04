@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n';
+import type { Theme } from '../lib/theme';
 import { api, ApiError } from './client';
 
 /** Mirrors the server's User (server/src/repos/users.ts). */
@@ -7,6 +8,7 @@ export interface User {
   email: string;
   displayName: string;
   locale: Locale;
+  theme: Theme;
   hasPassword: boolean;
   googleLinked: boolean;
   createdAt: string;
@@ -39,6 +41,7 @@ export async function register(input: {
   password: string;
   displayName: string;
   locale: Locale;
+  theme: Theme;
 }): Promise<User> {
   return (await api<UserResponse>('/auth/register', { method: 'POST', body: input })).user;
 }
@@ -47,7 +50,11 @@ export async function login(input: { email: string; password: string }): Promise
   return (await api<UserResponse>('/auth/login', { method: 'POST', body: input })).user;
 }
 
-export async function loginWithGoogle(input: { credential: string; locale: Locale }): Promise<User> {
+export async function loginWithGoogle(input: {
+  credential: string;
+  locale: Locale;
+  theme: Theme;
+}): Promise<User> {
   return (await api<UserResponse>('/auth/google', { method: 'POST', body: input })).user;
 }
 
@@ -59,6 +66,7 @@ export async function logout(): Promise<void> {
 export interface ProfileChanges {
   displayName?: string;
   locale?: Locale;
+  theme?: Theme;
   email?: string;
   newPassword?: string;
   /** Required by the server whenever email or newPassword is sent. */

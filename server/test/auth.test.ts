@@ -18,6 +18,7 @@ describe('registration', () => {
       email: alice.email,
       displayName: alice.displayName,
       locale: 'en',
+      theme: 'dark',
       hasPassword: true,
       googleLinked: false,
     });
@@ -284,5 +285,42 @@ describe('profile', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.fields).toHaveProperty('locale');
+  });
+
+  it('gives a new account the theme the page was showing, or dark when it says nothing', async () => {
+    const plain = await ctx.browser().post('/api/auth/register').send(alice);
+    const light = await ctx
+      .browser()
+      .post('/api/auth/register')
+      .send({ ...alice, email: 'bob@example.test', theme: 'light' });
+
+    expect(plain.body.user.theme).toBe('dark');
+    expect(light.body.user.theme).toBe('light');
+  });
+
+  it('saves a new theme on the account with a session alone, for every device to pick up', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const res = await browser.patch('/api/me').send({ theme: 'light' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ theme: 'light', displayName: alice.displayName });
+    // A page reload asks who is signed in: the theme comes with the answer.
+    expect((await browser.get('/api/me')).body.user.theme).toBe('light');
+    // Another device signing in later gets the saved theme.
+    const elsewhere = await ctx.browser().post('/api/auth/login').send({ email: alice.email, password: alice.password });
+    expect(elsewhere.body.user.theme).toBe('light');
+  });
+
+  it('rejects an unsupported theme', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const res = await browser.patch('/api/me').send({ theme: 'sepia' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields).toHaveProperty('theme');
+    expect((await browser.get('/api/me')).body.user.theme).toBe('dark');
   });
 });
