@@ -82,6 +82,32 @@ export async function linkGoogleAndClearPassword(
   return rows[0]!;
 }
 
+/**
+ * Makes a linked account match what Google reports: its name and email, and no password.
+ * An email that another account here already uses is not taken over; the old one stays.
+ */
+export async function syncGoogleProfile(
+  q: Queryable,
+  userId: string,
+  profile: { email: string; displayName: string },
+): Promise<UserRow> {
+  const { rows } = await q.query<UserRow>(
+    `UPDATE users
+     SET display_name  = $2,
+         email         = CASE
+                           WHEN EXISTS (SELECT 1 FROM users other WHERE other.email = $3 AND other.id <> $1)
+                           THEN email
+                           ELSE $3
+                         END,
+         password_hash = NULL,
+         updated_at    = now()
+     WHERE id = $1
+     RETURNING ${COLUMNS}`,
+    [userId, profile.displayName, profile.email],
+  );
+  return rows[0]!;
+}
+
 export async function findUserById(q: Queryable, userId: string): Promise<UserRow | null> {
   const { rows } = await q.query<UserRow>(`SELECT ${COLUMNS} FROM users WHERE id = $1`, [userId]);
   return rows[0] ?? null;

@@ -108,9 +108,20 @@ describe('password reset', () => {
 });
 
 describe('profile', () => {
+  const signedIn = { status: 200, body: { user: alice } };
+  /** The dialog that asks for the current password before a name or email change. */
+  const findPrompt = () => screen.findByRole('dialog', { name: 'Enter your current password' });
+
+  /** Types the password into the prompt and confirms. */
+  async function confirmWith(user: ReturnType<typeof userEvent.setup>, password: string) {
+    const prompt = await findPrompt();
+    await user.type(within(prompt).getByLabelText('Current password'), password);
+    await user.click(within(prompt).getByRole('button', { name: 'Save changes' }));
+  }
+
   it('keeps Save changes off while there is nothing unsaved', async () => {
     mockApi({
-      'GET /api/me': { status: 200, body: { user: alice } },
+      'GET /api/me': signedIn,
       'PATCH /api/me': { status: 200, body: { user: { ...alice, displayName: 'Alicia' } } },
     });
     renderApp('/profile');
@@ -130,17 +141,19 @@ describe('profile', () => {
     await user.clear(name);
     await user.type(name, 'Alicia');
     await user.click(save);
+    await confirmWith(user, 'correct-horse-battery');
 
     expect(await screen.findByRole('status')).toHaveTextContent('Your changes were saved.');
     expect(save).toBeDisabled();
   });
 
-  it('links to the change-password page and has no password field of its own', async () => {
-    mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
+  it('has no password field of its own, and links to the change-password page', async () => {
+    mockApi({ 'GET /api/me': signedIn });
     renderApp('/profile');
     const user = userEvent.setup();
 
     const link = await screen.findByRole('link', { name: 'Change password' });
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
 
     await user.click(link);
@@ -149,10 +162,52 @@ describe('profile', () => {
     expect(screen.getByLabelText('New password')).toBeInTheDocument();
   });
 
+  it('asks for the current password before a new name is sent', async () => {
+    let submitted: unknown;
+    const fetchMock = mockApi({
+      'GET /api/me': signedIn,
+      'PATCH /api/me': (body) => {
+        submitted = body;
+        return { status: 200, body: { user: { ...alice, displayName: 'Alicia' } } };
+      },
+    });
+    renderApp('/profile');
+    const user = userEvent.setup();
+
+    const name = await screen.findByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Alicia');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    // The prompt is up, typing goes straight into it, and nothing has been sent.
+    const prompt = await findPrompt();
+    const password = within(prompt).getByLabelText('Current password');
+    expect(password).toHaveFocus();
+    expect(prompt).toHaveTextContent('Your current password is needed to save these changes.');
+    expect(prompt).not.toHaveTextContent('Your other devices will be signed out.');
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
+
+    // Confirming with nothing typed sends nothing either.
+    await user.click(within(prompt).getByRole('button', { name: 'Save changes' }));
+    expect(password).toHaveAccessibleDescription(/This field is required\./);
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
+
+    // Enter in the field confirms.
+    await user.type(password, 'correct-horse-battery{Enter}');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Your changes were saved.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(submitted).toEqual({
+      displayName: 'Alicia',
+      locale: 'en',
+      currentPassword: 'correct-horse-battery',
+    });
+  });
+
   it('changes the email', async () => {
     let submitted: unknown;
     mockApi({
-      'GET /api/me': { status: 200, body: { user: alice } },
+      'GET /api/me': signedIn,
       'PATCH /api/me': (body) => {
         submitted = body;
         return { status: 200, body: { user: { ...alice, email: 'alice.new@example.test' } } };
@@ -172,10 +227,14 @@ describe('profile', () => {
 
     await user.clear(email);
     await user.type(email, 'alice.new@example.test');
-    await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery');
     await user.click(save);
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Your changes were saved.');
+    expect(await findPrompt()).toHaveTextContent('Your other devices will be signed out.');
+    await confirmWith(user, 'correct-horse-battery');
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Your changes were saved. Other devices were signed out.',
+    );
     expect(submitted).toEqual({
       displayName: alice.displayName,
       locale: 'en',
@@ -185,67 +244,117 @@ describe('profile', () => {
     expect(save).toBeDisabled();
   });
 
-  it('asks for the current password before calling the server', async () => {
-    const fetchMock = mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
+  it('sends nothing when the prompt is cancelled, and keeps what was typed', async () => {
+    const fetchMock = mockApi({ 'GET /api/me': signedIn, 'PATCH /api/me': signedIn });
     renderApp('/profile');
     const user = userEvent.setup();
 
-    const email = await screen.findByLabelText('Email');
-    await user.clear(email);
-    await user.type(email, 'alice.new@example.test');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    const name = await screen.findByLabelText('Name');
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    await user.clear(name);
+    await user.type(name, 'Alicia');
 
-    expect(screen.getByLabelText('Current password')).toHaveAccessibleDescription(
-      /This field is required\./,
-    );
+    await user.click(save);
+    await user.click(within(await findPrompt()).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Escape answers no as well, and a password typed before it is not kept for next time.
+    await user.click(save);
+    await user.type(within(await findPrompt()).getByLabelText('Current password'), 'half-typed');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(save);
+    expect(within(await findPrompt()).getByLabelText('Current password')).toHaveValue('');
+
     expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
+    expect(name).toHaveValue('Alicia');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('puts a wrong current password and a taken email next to their fields', async () => {
+  it('says a wrong password in the prompt, and a taken email next to the email', async () => {
     let code = 'wrong_current_password';
     mockApi({
-      'GET /api/me': { status: 200, body: { user: alice } },
+      'GET /api/me': signedIn,
       'PATCH /api/me': () => ({ status: code === 'email_taken' ? 409 : 403, body: { error: { code } } }),
     });
     renderApp('/profile');
     const user = userEvent.setup();
 
     const email = await screen.findByLabelText('Email');
-    const current = screen.getByLabelText('Current password');
-    const save = screen.getByRole('button', { name: 'Save changes' });
     await user.clear(email);
     await user.type(email, 'bob@example.test');
-    await user.type(current, 'not-the-password');
-    await user.click(save);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await confirmWith(user, 'not-the-password');
 
-    expect(await screen.findByText('That is not your current password.')).toBeInTheDocument();
-    expect(current).toBeInvalid();
+    // The prompt stays open for another try.
+    const prompt = await findPrompt();
+    expect(await within(prompt).findByText('That is not your current password.')).toBeInTheDocument();
+    expect(within(prompt).getByLabelText('Current password')).toBeInvalid();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
     code = 'email_taken';
-    await user.click(save);
+    await user.click(within(prompt).getByRole('button', { name: 'Save changes' }));
 
+    // This one is about the form, so the prompt closes and the message is next to the field.
     expect(await screen.findByText('An account with that email already exists.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(email).toBeInvalid();
   });
 
-  it('gives a Google-only account a pointer to the reset email instead of the fields', async () => {
-    const googleOnly = { ...alice, hasPassword: false, googleLinked: true };
-    mockApi({ 'GET /api/me': { status: 200, body: { user: googleOnly } } });
+  it('shows a Google account its name and email, with nothing to edit them or a password', async () => {
+    const google = { ...alice, hasPassword: false, googleLinked: true };
+    mockApi({ 'GET /api/me': { status: 200, body: { user: google } } });
     renderApp('/profile');
 
-    expect(await screen.findByRole('link', { name: 'Set a password by email' })).toHaveAttribute(
-      'href',
-      '/forgot-password',
-    );
-    expect(screen.getByText(alice.email)).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Your profile' });
+    const facts = document.querySelector('dl.facts')!;
+    expect(facts).toHaveTextContent(`Name${alice.displayName}`);
+    expect(facts).toHaveTextContent(`Email${alice.email}`);
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Change password' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Set a password by email' })).not.toBeInTheDocument();
+    // Where to change them instead.
+    expect(screen.getByText(/change them at Google, then sign in again/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Manage your Google account' })).toHaveAttribute(
+      'href',
+      'https://myaccount.google.com/',
+    );
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
-  it('counts a different language as an unsaved change', async () => {
-    mockApi({ 'GET /api/me': { status: 200, body: { user: alice } } });
+  it('saves a new language for a Google account, sending only that and asking nothing', async () => {
+    const google = { ...alice, hasPassword: false, googleLinked: true };
+    let submitted: unknown;
+    mockApi({
+      'GET /api/me': { status: 200, body: { user: google } },
+      'PATCH /api/me': (body) => {
+        submitted = body;
+        return { status: 200, body: { user: { ...google, locale: 'es' } } };
+      },
+    });
+    renderApp('/profile');
+    const user = userEvent.setup();
+
+    // The header has a language menu too; this is the one in the profile form.
+    const save = await screen.findByRole('button', { name: 'Save changes' });
+    await user.selectOptions(within(save.closest('form')!).getByLabelText('Language'), 'es');
+    await user.click(save);
+
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(submitted).toEqual({ locale: 'es' });
+  });
+
+  it('counts a different language as an unsaved change, and saves it without asking', async () => {
+    let submitted: unknown;
+    mockApi({
+      'GET /api/me': signedIn,
+      'PATCH /api/me': (body) => {
+        submitted = body;
+        return { status: 200, body: { user: { ...alice, locale: 'es' } } };
+      },
+    });
     renderApp('/profile');
     const user = userEvent.setup();
 
@@ -259,6 +368,13 @@ describe('profile', () => {
 
     await user.selectOptions(language, 'en');
     expect(save).toBeDisabled();
+
+    await user.selectOptions(language, 'es');
+    await user.click(save);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Se guardaron tus cambios.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(submitted).toEqual({ displayName: alice.displayName, locale: 'es' });
   });
 });
 
@@ -269,11 +385,13 @@ describe('change password', () => {
 
   /** Opens the page and fills in both fields, ready to press Change password. */
   async function fillIn(user: ReturnType<typeof userEvent.setup>) {
-    const next = await screen.findByLabelText('New password');
-    const current = screen.getByLabelText('Current password');
-    await user.type(next, 'a-brand-new-password');
+    const current = await screen.findByLabelText('Current password');
+    const next = screen.getByLabelText('New password');
+    const again = screen.getByLabelText('Confirm new password');
     await user.type(current, 'correct-horse-battery');
-    return { next, current, submit: screen.getByRole('button', { name: 'Change password' }) };
+    await user.type(next, 'a-brand-new-password');
+    await user.type(again, 'a-brand-new-password');
+    return { current, next, again, submit: screen.getByRole('button', { name: 'Change password' }) };
   }
 
   it('sends a signed-out visitor to the login page', async () => {
@@ -310,7 +428,7 @@ describe('change password', () => {
     });
     renderApp('/profile/password');
     const user = userEvent.setup();
-    const { next, current, submit } = await fillIn(user);
+    const { next, current, again, submit } = await fillIn(user);
 
     await user.click(submit);
 
@@ -335,9 +453,40 @@ describe('change password', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Change password' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Your password was changed.');
-    expect(next).toHaveValue('');
     expect(current).toHaveValue('');
+    expect(next).toHaveValue('');
+    expect(again).toHaveValue('');
     expect(screen.getByRole('link', { name: 'Back to profile' })).toHaveAttribute('href', '/profile');
+  });
+
+  it('asks for the current password first, then the new one twice', async () => {
+    mockApi({ 'GET /api/me': signedIn });
+    renderApp('/profile/password');
+
+    await screen.findByRole('heading', { name: 'Change password' });
+    const labels = Array.from(document.querySelectorAll('form label')).map((label) => label.textContent);
+    expect(labels).toEqual(['Current password', 'New password', 'Confirm new password']);
+  });
+
+  it('refuses a confirmation that does not match, and asks nothing', async () => {
+    const fetchMock = mockApi({ 'GET /api/me': signedIn, 'PATCH /api/me': signedIn });
+    renderApp('/profile/password');
+    const user = userEvent.setup();
+    const { again, submit } = await fillIn(user);
+
+    await user.type(again, '-with-a-slip');
+    await user.click(submit);
+
+    expect(screen.getByText('The passwords do not match.')).toBeInTheDocument();
+    expect(again).toBeInvalid();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
+
+    // Put right, the question is asked as usual.
+    await user.clear(again);
+    await user.type(again, 'a-brand-new-password');
+    await user.click(submit);
+    expect(await findDialog('Change your password?')).toBeInTheDocument();
   });
 
   it('changes nothing when the question is cancelled, and keeps what was typed', async () => {
@@ -385,15 +534,14 @@ describe('change password', () => {
     expect(next).toHaveValue('a-brand-new-password');
   });
 
-  it('gives a Google-only account a pointer to the reset email instead of the form', async () => {
-    const googleOnly = { ...alice, hasPassword: false, googleLinked: true };
-    mockApi({ 'GET /api/me': { status: 200, body: { user: googleOnly } } });
+  it('tells a Google account it has no password here, instead of showing the form', async () => {
+    const google = { ...alice, hasPassword: false, googleLinked: true };
+    mockApi({ 'GET /api/me': { status: 200, body: { user: google } } });
     renderApp('/profile/password');
 
-    expect(await screen.findByRole('link', { name: 'Set a password by email' })).toHaveAttribute(
-      'href',
-      '/forgot-password',
-    );
+    expect(await screen.findByText(/You sign in with Google, so this account has no password here/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Set a password by email' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Change password' })).not.toBeInTheDocument();
   });
@@ -407,8 +555,9 @@ describe('change password', () => {
     const user = userEvent.setup();
 
     expect(await screen.findByRole('heading', { name: 'Cambiar contraseña' })).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Nueva contraseña'), 'a-brand-new-password');
     await user.type(screen.getByLabelText('Contraseña actual'), 'correct-horse-battery');
+    await user.type(screen.getByLabelText('Nueva contraseña'), 'a-brand-new-password');
+    await user.type(screen.getByLabelText('Confirma la nueva contraseña'), 'a-brand-new-password');
     await user.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
 
     const question = await findDialog('¿Cambiar tu contraseña?');

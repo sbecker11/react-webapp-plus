@@ -110,10 +110,40 @@ describe('profile', () => {
     const browser = ctx.browser();
     await browser.post('/api/auth/register').send(alice);
 
-    const res = await browser.patch('/api/me').send({ displayName: 'Alicia', locale: 'es' });
+    const res = await browser
+      .patch('/api/me')
+      .send({ displayName: 'Alicia', locale: 'es', currentPassword: alice.password });
 
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ displayName: 'Alicia', locale: 'es' });
+  });
+
+  it('will not change the name without the current password, or with a wrong one', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const without = await browser.patch('/api/me').send({ displayName: 'Mallory' });
+    expect(without.status).toBe(403);
+    expect(without.body.error.code).toBe('wrong_current_password');
+
+    const wrong = await browser
+      .patch('/api/me')
+      .send({ displayName: 'Mallory', currentPassword: 'not-the-password' });
+    expect(wrong.status).toBe(403);
+    expect((await browser.get('/api/me')).body.user.displayName).toBe(alice.displayName);
+  });
+
+  it('changes the language without a password, also when the saved name comes along', async () => {
+    const browser = ctx.browser();
+    await browser.post('/api/auth/register').send(alice);
+
+    const alone = await browser.patch('/api/me').send({ locale: 'es' });
+    expect(alone.status).toBe(200);
+
+    // The profile form always sends the name; the saved one is not a change.
+    const withName = await browser.patch('/api/me').send({ displayName: alice.displayName, locale: 'en' });
+    expect(withName.status).toBe(200);
+    expect(withName.body.user).toMatchObject({ displayName: alice.displayName, locale: 'en' });
   });
 
   it('changes the password when the current one is right', async () => {
@@ -239,7 +269,9 @@ describe('profile', () => {
     const phone = ctx.browser();
     await phone.post('/api/auth/login').send(alice);
 
-    await laptop.patch('/api/me').send({ displayName: 'Alicia', locale: 'es' });
+    await laptop
+      .patch('/api/me')
+      .send({ displayName: 'Alicia', locale: 'es', currentPassword: alice.password });
 
     expect((await phone.get('/api/me')).body.user.displayName).toBe('Alicia');
   });

@@ -8,13 +8,19 @@ Compose, tests on both sides.
 **Light and dark themes.** The app follows your system setting until you flip the
 theme switch on the profile page; that choice is saved in the browser
 (`localStorage`), not on the account.
-**Profile:** change your name, language and email. Changing the email asks for your current
-password and signs out your other devices. An account that only signs in with Google has no
-password, so it is pointed to the reset email to set one first. Save changes stays disabled
-until something differs from what is saved.
-**Change password** has its own page, linked from the profile. It asks for the new and the
-current password, asks "Change your password?" before anything is sent, and says so in a
-second dialog once it is done. Your other devices are signed out.
+**Profile:** change your name, language and email. Saving a new name or email opens a dialog
+that asks for your current password; nothing is sent until you give it, and a wrong one keeps
+the dialog open for another try. A new email also signs out your other devices. Changing only
+the language asks for nothing. Save changes stays disabled until something differs from what
+is saved.
+**Google accounts:** an account that signs in with Google shows its name and email but cannot
+edit them, and has no password here: no Password section, no reset email. The name and email
+are copied from Google at every sign-in, so the way to change them is to log out, change them
+at Google, and sign in again. The language can still be changed.
+**Change password** has its own page, linked from the profile. It has three fields: current
+password, new password, and the new password again; if the two do not match nothing is asked
+or sent. It then asks "Change your password?" before anything is sent, and says so in a second
+dialog once it is done. Your other devices are signed out.
 **Log out** asks for confirmation, then returns to the home page.
 
 ## Run it
@@ -246,7 +252,8 @@ SMTP settings. For Gmail that is `smtp.gmail.com`, port `465`, and an app passwo
 client/src
   pages/        one file per page
   components/   Layout, FormField, GoogleSignIn, LanguageSwitcher, Alert, Modal,
-                ConfirmDialog, ServiceStatusNotice (outage dialog), ThemeSwitch
+                ConfirmDialog, PasswordDialog (asks for the current password),
+                ServiceStatusNotice (outage dialog), ThemeSwitch
   auth/         AuthContext (who is signed in), ProtectedRoute
   status/       ServiceStatusContext (which back-end services are down)
   api/          fetch wrapper and typed API calls
@@ -287,9 +294,14 @@ All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } 
 
 - **Sessions are opaque tokens in an httpOnly cookie**, stored hashed in PostgreSQL, rather than
   JWTs. Logout and password reset can then revoke sessions immediately.
-- **Changing the email or password needs the current password**, not just a session, and
-  signs out every other device. A session left open on a shared computer cannot take the
-  account over.
+- **Changing the name, email or password needs the current password**, not just a session.
+  The server checks it; the dialog on the profile page is only how the page asks. A new email
+  or password also signs out every other device, so a session left open on a shared computer
+  cannot take the account over. A new name signs nobody out.
+- **Google owns a Google account's name, email and password.** The server copies the name and
+  email from Google at each sign-in, refuses to change them (`managed_by_google`), and sends
+  no reset link, so such an account signs in with Google and nothing else. If Google reports
+  an email that another account here already uses, the old email is kept.
 - **A database outage does not take the API down.** While the database is unreachable each
   request that needs it answers 500 `internal_error`; when it is back, requests work again
   with no restart. The pool's `error` handler in `server/src/db.ts` is what makes this so.

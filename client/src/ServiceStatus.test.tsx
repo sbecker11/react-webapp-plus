@@ -168,8 +168,9 @@ describe('the buttons during an outage', () => {
     const fetchMock = mockApi({ 'GET /api/me': signedIn, 'GET /api/health': () => health(...down) });
     renderApp('/profile/password');
 
-    fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'a-brand-new-password' } });
-    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'correct-horse-battery' } });
+    fireEvent.change(await screen.findByLabelText('Current password'), { target: { value: 'correct-horse-battery' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'a-brand-new-password' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'a-brand-new-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
     expect(await screen.findByRole('dialog', { name: 'Change your password?' })).toBeInTheDocument();
 
@@ -179,6 +180,25 @@ describe('the buttons during an outage', () => {
 
     expect(listedServices(await findDialog())).toEqual(['Database']);
     expect(screen.queryByRole('dialog', { name: 'Change your password?' })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
+  });
+
+  it('withdraws the profile password prompt when an outage starts while it is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let down: ('database' | 'email')[] = [];
+    const fetchMock = mockApi({ 'GET /api/me': signedIn, 'GET /api/health': () => health(...down) });
+    renderApp('/profile');
+
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Alice Changed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('dialog', { name: 'Enter your current password' })).toBeInTheDocument();
+
+    // The database stops. The next routine check finds it, and the prompt goes away.
+    down = ['database'];
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(listedServices(await findDialog())).toEqual(['Database']);
+    expect(screen.queryByRole('dialog', { name: 'Enter your current password' })).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
   });
 
@@ -214,6 +234,9 @@ describe('the buttons during an outage', () => {
     // The database stops. The failed save is what tells the page to look.
     databaseUp = false;
     await user.click(save);
+    const prompt = await screen.findByRole('dialog', { name: 'Enter your current password' });
+    await user.type(within(prompt).getByLabelText('Current password'), 'correct-horse-battery');
+    await user.click(within(prompt).getByRole('button', { name: 'Save changes' }));
 
     const dialog = await findDialog();
     expect(listedServices(dialog)).toEqual(['Database']);

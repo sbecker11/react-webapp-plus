@@ -102,6 +102,8 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   `serviceStatus.effects.<name>` in every locale file. `npm run health-check`
   (`server/src/cli/health-check.ts`) needs the same probe, plus a name and a start hint.
 - **Dialogs** are built on `components/Modal.tsx`, which handles focus, Tab and Escape.
+  `ConfirmDialog` asks a yes-or-no question; `PasswordDialog` asks for the current password.
+  Mark the element that should take focus with `data-autofocus`.
 
 ## Security invariants — do not regress
 
@@ -118,13 +120,19 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   same response whether or not the email exists.
 - A reset link works once, expires, and is retired when a newer one is requested. A successful
   reset signs out every session.
-- Changing the email (profile page) or the password (change-password page) needs the current
-  password, saves nothing if it is wrong, signs out every other session, and retires any reset
-  link already sent. A session alone must never be enough; a Google-only account sets a
-  password by email first.
+- Changing the name or the email (profile page) or the password (change-password page) needs
+  the current password and saves nothing if it is wrong. A session alone must never be enough.
+  The rule lives in `updateProfile` (`services/auth.ts`), not in the page's dialog. Sending the
+  saved name back unchanged is not a change, and the language needs no password.
+- A new email or password also signs out every other session and retires any reset link
+  already sent. A new name does neither.
+- An account linked to Google signs in with Google only. `updateProfile` refuses to change its
+  name, email or password (`managed_by_google`); `requestPasswordReset` sends it no link, with
+  the same answer as for any other email; each Google sign-in copies the name and email from
+  Google and removes any password. It may change its language.
 - The `User` object sent to the client never contains `password_hash` or `google_sub`.
-- Linking a Google identity to an existing password account clears that password and its
-  sessions (see the comment in `loginWithGoogle`).
+- Linking a Google identity to an existing password account clears that password, its
+  sessions and any reset link already sent (see the comment in `loginWithGoogle`).
 - Never log passwords, tokens, or request bodies from `/api/auth` or `PATCH /api/me`.
 
 Each of these has a test in `server/test/`, except the container one, which is checked by
@@ -150,7 +158,8 @@ the same commit and say why.
 ## Known gaps (not bugs — decide before building on them)
 
 - Neither password sign-up nor an email change verifies the address.
-- No UI yet to set a password on a Google-only account, other than the reset email.
+- A Google account cannot be given a password, and cannot be unlinked from Google. An email
+  change at Google that collides with another account here is skipped without a message.
 - `list-users` prints ids and emails to the terminal, and `delete-user-email` deletes without
   asking. Both act on the database named in `.env`: fine locally, think before pointing them
   at real data.

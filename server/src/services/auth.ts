@@ -78,6 +78,9 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
      *   1. Google id already known     -> log that user in.
      *   2. Email matches a local user  -> link Google to it (see note below).
      *   3. Neither                     -> create a new account with no password.
+     * Google owns a linked account's name and email: each sign-in copies them from Google,
+     * and nothing here can edit them (see updateProfile). To change them, change them at
+     * Google and sign in again.
      */
     async loginWithGoogle(input: {
       credential: string;
@@ -99,6 +102,8 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
           // sessions. The owner can set a new password through the reset email.
           row = await withTransaction(pool, async (tx) => {
             await sessions.deleteSessionsForUser(tx, existing.id);
+            // A reset link sent before linking must not put a password back afterwards.
+            await resetTokens.invalidateResetTokensForUser(tx, existing.id);
             return users.linkGoogleAndClearPassword(tx, existing.id, profile.sub);
           });
         } else {
@@ -110,6 +115,18 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
             locale: input.locale,
           });
           created = true;
+        }
+      }
+
+      // Bring the account in line with Google when anything differs. A password can only
+      // be left over from before Google accounts became Google-only; it goes too.
+      const displayName = profile.name?.trim() || row.display_name;
+      if (row.display_name !== displayName || row.email !== email || row.password_hash !== null) {
+        try {
+          row = await users.syncGoogleProfile(pool, row.id, { email, displayName });
+        } catch (error) {
+          // Another account took the new email this instant. Sign in with the old one.
+          if (!isUniqueViolation(error)) throw error;
         }
       }
       return { user: toUser(row), session: await startSession(row.id), created };
@@ -125,8 +142,9 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
     },
 
     /**
-     * Saves whichever profile values are given. Changing the email or password needs the
-     * current password and signs out every other device.
+     * Saves whichever profile values are given. Changing the name, email or password needs
+     * the current password; changing the email or password also signs out every other device.
+     * An account linked to Google can change none of the three: Google owns them.
      * `sessionToken` is the session making the request: it is the one that stays signed in.
      */
     async updateProfile(
@@ -141,15 +159,17 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
       sessionToken: string,
     ): Promise<User> {
       const changesSignIn = changes.email !== undefined || changes.newPassword !== undefined;
+      const saved = await users.findUserById(pool, userId);
+      // Sending the saved name back is not a change: the profile form always sends it.
+      const changesName = changes.displayName !== undefined && changes.displayName !== saved?.display_name;
       let passwordHash: string | undefined;
-      if (changesSignIn) {
+      if (changesSignIn || changesName) {
+        // The name and email of a linked account are Google's, and it has no password here.
+        if (saved?.google_sub) throw new AppError(403, 'managed_by_google');
         // A session alone is not enough here: a borrowed or stolen session must not be
-        // able to take the account over by changing its email or password.
-        // A Google-only account has no password to confirm with, so it cannot do this
-        // until its owner sets one through the reset email.
-        const row = await users.findUserById(pool, userId);
-        const ok = row?.password_hash
-          ? await verifyPassword(changes.currentPassword ?? '', row.password_hash)
+        // able to take the account over by changing its email or password, or rename it.
+        const ok = saved?.password_hash
+          ? await verifyPassword(changes.currentPassword ?? '', saved.password_hash)
           : false;
         if (!ok) throw new AppError(403, 'wrong_current_password');
         if (changes.newPassword !== undefined) passwordHash = await hashPassword(changes.newPassword);
@@ -181,7 +201,9 @@ export function createAuthService({ pool, mailer, verifyGoogle, config }: AuthDe
     /** Always resolves the same way, whether or not the email is registered. */
     async requestPasswordReset(email: string): Promise<void> {
       const row = await users.findUserByEmail(pool, email);
-      if (!row) return;
+      // An account linked to Google signs in with Google only: it gets no link, and no
+      // password. The answer is the same, so this does not reveal how an email signs in.
+      if (!row || row.google_sub) return;
 
       const token = newToken();
       const expiresAt = new Date(Date.now() + config.resetTokenTtlMinutes * 60 * 1000);

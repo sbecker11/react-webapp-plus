@@ -15,8 +15,10 @@ export function ChangePasswordPage() {
   const { t } = useTranslation();
   const { user, updateProfile } = useAuth();
   const servicesDown = useServiceDown();
-  const [newPassword, setNewPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  // Typed twice so a slip of the finger is caught here; only one copy is sent.
+  const [confirmation, setConfirmation] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>({});
   const [formError, setFormError] = useState<string | null>(null);
   // The question before the change, and the announcement after it.
@@ -40,8 +42,9 @@ export function ChangePasswordPage() {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const errors = {
-      newPassword: validateNewPassword(newPassword),
       currentPassword: validateCurrentPassword(currentPassword),
+      newPassword: validateNewPassword(newPassword),
+      confirmation: confirmation === newPassword ? null : 'validation.passwordMismatch',
     };
     setFieldErrors(errors);
     if (!isValid(errors)) return;
@@ -55,8 +58,9 @@ export function ChangePasswordPage() {
     setSubmitting(true);
     try {
       await updateProfile({ newPassword, currentPassword });
-      setNewPassword('');
       setCurrentPassword('');
+      setNewPassword('');
+      setConfirmation('');
       setChanged(true);
       setAnnouncing(true);
     } catch (caught) {
@@ -75,10 +79,19 @@ export function ChangePasswordPage() {
   return (
     <section className="card">
       <h1>{t('changePassword.title')}</h1>
-      {user.hasPassword ? (
+      {!user.googleLinked ? (
         <form onSubmit={onSubmit} noValidate className="form">
           {formError && <Alert kind="error">{t(formError)}</Alert>}
           {changed && <Alert kind="success">{t('changePassword.done')}</Alert>}
+          <FormField
+            label={t('fields.currentPassword')}
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={editing(setCurrentPassword)}
+            errorKey={fieldErrors.currentPassword}
+          />
           <FormField
             label={t('fields.newPassword')}
             name="newPassword"
@@ -90,23 +103,21 @@ export function ChangePasswordPage() {
             hint={t('fields.passwordHint')}
           />
           <FormField
-            label={t('fields.currentPassword')}
-            name="currentPassword"
+            label={t('fields.confirmPassword')}
+            name="confirmation"
             type="password"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={editing(setCurrentPassword)}
-            errorKey={fieldErrors.currentPassword}
+            autoComplete="new-password"
+            value={confirmation}
+            onChange={editing(setConfirmation)}
+            errorKey={fieldErrors.confirmation}
           />
           <button type="submit" className="btn btn-primary" disabled={submitting || servicesDown}>
             {t('changePassword.submit')}
           </button>
         </form>
       ) : (
-        // An account that only signs in with Google has no password to change.
-        <p className="hint">
-          {t('profile.googleOnly')} <Link to="/forgot-password">{t('profile.googleOnlyLink')}</Link>
-        </p>
+        // An account that signs in with Google has no password here to change.
+        <p className="hint">{t('changePassword.googleManaged')}</p>
       )}
       <p>
         <Link to="/profile">{t('changePassword.back')}</Link>

@@ -6,7 +6,7 @@ interface ModalProps {
   role?: 'dialog' | 'alertdialog';
   /** The message. */
   children: ReactNode;
-  /** The buttons. Focus starts on the one marked data-autofocus, or else on the first. */
+  /** The buttons. Focus starts on whatever is marked data-autofocus, or else on the first button. */
   actions: ReactNode;
   /** Escape or a click outside the dialog. */
   onClose(): void;
@@ -35,10 +35,10 @@ export function Modal({ title, role = 'dialog', children, actions, onClose }: Mo
       return;
     }
     if (event.key !== 'Tab') return;
-    // Wrap Tab around the dialog's own buttons so focus cannot reach the page behind.
-    const buttons = Array.from(dialogRef.current?.querySelectorAll('button') ?? []);
-    const first = buttons[0];
-    const last = buttons[buttons.length - 1];
+    // Wrap Tab around the dialog's own fields and buttons so focus cannot reach the page behind.
+    const stops = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('input, button') ?? []);
+    const first = stops[0];
+    const last = stops[stops.length - 1];
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last?.focus();

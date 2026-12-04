@@ -5,16 +5,11 @@ import { ApiError, errorKey } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
 import { FormField } from '../components/FormField';
+import { PasswordDialog } from '../components/PasswordDialog';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { currentLocale, SUPPORTED_LOCALES, type Locale } from '../i18n';
 import { useServiceDown } from '../status/ServiceStatusContext';
-import { isValid, validateCurrentPassword, validateEmail, validateRequired } from '../lib/validation';
-
-/** Server error codes that belong next to one field rather than above the form. */
-const FIELD_FOR_ERROR: Record<string, string> = {
-  wrong_current_password: 'currentPassword',
-  email_taken: 'email',
-};
+import { isValid, validateEmail, validateRequired } from '../lib/validation';
 
 /** Rendered only inside ProtectedRoute, so a user is always present. */
 export function ProfilePage() {
@@ -25,11 +20,13 @@ export function ProfilePage() {
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [locale, setLocale] = useState<Locale>(user?.locale ?? 'en');
   const [email, setEmail] = useState(user?.email ?? '');
-  const [currentPassword, setCurrentPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // The dialog that asks for the current password, and what the server said about it.
+  const [askingPassword, setAskingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // The header's language switcher also saves the language; keep this form in step with it.
   const savedLocale = user?.locale;
@@ -39,14 +36,18 @@ export function ProfilePage() {
 
   if (!user) return null;
 
-  // An email change is confirmed with the current password. An account that only signs in
-  // with Google has none, so it gets a pointer to the reset email instead. The password
-  // itself is changed on its own page (ChangePasswordPage).
-  const canChangeSignIn = user.hasPassword;
+  // Google owns the name and email of an account that signs in with Google, and the account
+  // has no password here. They are shown, not edited: to change them, change them at Google
+  // and sign in again. Only the language is left to save. For every other account the
+  // password is changed on its own page (ChangePasswordPage).
+  const managedByGoogle = user.googleLinked;
 
   // Each value is compared with what is saved, so putting the old one back counts as no change.
-  const emailChanged = canChangeSignIn && email.trim().toLowerCase() !== user.email;
-  const hasChanges = displayName.trim() !== user.displayName || locale !== user.locale || emailChanged;
+  const nameChanged = !managedByGoogle && displayName.trim() !== user.displayName;
+  const emailChanged = !managedByGoogle && email.trim().toLowerCase() !== user.email;
+  const hasChanges = nameChanged || locale !== user.locale || emailChanged;
+  // A new name or email is confirmed with the current password; a new language is not.
+  const needsPassword = nameChanged || emailChanged;
 
   /** Wraps a field's setter: any edit means the "saved" message no longer describes the form. */
   function editing(set: (value: string) => void) {
@@ -56,31 +57,46 @@ export function ProfilePage() {
     };
   }
 
-  async function onSubmit(event: FormEvent) {
+  /** Checks the fields, then either asks for the password or saves straight away. */
+  function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const errors: Record<string, string | null> = {
-      displayName: validateRequired(displayName),
-      email: canChangeSignIn ? validateEmail(email) : null,
-      currentPassword: emailChanged ? validateCurrentPassword(currentPassword) : null,
-    };
+    const errors: Record<string, string | null> = managedByGoogle
+      ? {}
+      : { displayName: validateRequired(displayName), email: validateEmail(email) };
     setFieldErrors(errors);
     if (!isValid(errors)) return;
 
     setFormError(null);
     setSavedKey(null);
+    if (needsPassword) {
+      setPasswordError(null);
+      setAskingPassword(true);
+    } else {
+      void save();
+    }
+  }
+
+  async function save(currentPassword?: string) {
     setSubmitting(true);
     try {
       await updateProfile({
-        displayName: displayName.trim(),
+        ...(managedByGoogle ? {} : { displayName: displayName.trim() }),
         locale,
-        ...(emailChanged ? { email: email.trim(), currentPassword } : {}),
+        ...(emailChanged ? { email: email.trim() } : {}),
+        ...(currentPassword === undefined ? {} : { currentPassword }),
       });
-      setCurrentPassword('');
+      setAskingPassword(false);
       setSavedKey(emailChanged ? 'profile.savedSignedOut' : 'profile.saved');
     } catch (caught) {
       // Nothing was saved. Put the message next to the field it is about, when there is one.
-      const field = caught instanceof ApiError ? FIELD_FOR_ERROR[caught.code] : undefined;
-      if (field) setFieldErrors({ ...errors, [field]: errorKey(caught) });
+      const code = caught instanceof ApiError ? caught.code : null;
+      if (code === 'wrong_current_password' && currentPassword !== undefined) {
+        // The dialog stays open for another try.
+        setPasswordError(errorKey(caught));
+        return;
+      }
+      setAskingPassword(false);
+      if (code === 'email_taken') setFieldErrors((errors) => ({ ...errors, email: errorKey(caught) }));
       else setFormError(errorKey(caught));
     } finally {
       setSubmitting(false);
@@ -99,8 +115,10 @@ export function ProfilePage() {
     <section className="card">
       <h1>{t('profile.title')}</h1>
       <dl className="facts">
-        {!canChangeSignIn && (
+        {managedByGoogle && (
           <>
+            <dt>{t('fields.displayName')}</dt>
+            <dd>{user.displayName}</dd>
             <dt>{t('fields.email')}</dt>
             <dd>{user.email}</dd>
           </>
@@ -111,17 +129,26 @@ export function ProfilePage() {
         <dd>{memberSince}</dd>
       </dl>
 
-      <form onSubmit={(e) => void onSubmit(e)} noValidate className="form">
+      <form onSubmit={onSubmit} noValidate className="form">
         {formError && <Alert kind="error">{t(formError)}</Alert>}
         {savedKey && <Alert kind="success">{t(savedKey)}</Alert>}
-        <FormField
-          label={t('fields.displayName')}
-          name="displayName"
-          autoComplete="name"
-          value={displayName}
-          onChange={editing(setDisplayName)}
-          errorKey={fieldErrors.displayName}
-        />
+        {managedByGoogle ? (
+          <p className="hint">
+            {t('profile.googleManaged')}{' '}
+            <a href="https://myaccount.google.com/" target="_blank" rel="noopener noreferrer">
+              {t('profile.googleManagedLink')}
+            </a>
+          </p>
+        ) : (
+          <FormField
+            label={t('fields.displayName')}
+            name="displayName"
+            autoComplete="name"
+            value={displayName}
+            onChange={editing(setDisplayName)}
+            errorKey={fieldErrors.displayName}
+          />
+        )}
         <div className="field">
           <label htmlFor={localeId}>{t('fields.language')}</label>
           <select
@@ -139,39 +166,23 @@ export function ProfilePage() {
             ))}
           </select>
         </div>
-        {canChangeSignIn ? (
-          <>
-            <FormField
-              label={t('fields.email')}
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={editing(setEmail)}
-              errorKey={fieldErrors.email}
-            />
-            <FormField
-              label={t('fields.currentPassword')}
-              name="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={editing(setCurrentPassword)}
-              errorKey={fieldErrors.currentPassword}
-              hint={t('profile.currentPasswordHint')}
-            />
-          </>
-        ) : (
-          <p className="hint">
-            {t('profile.googleOnly')} <Link to="/forgot-password">{t('profile.googleOnlyLink')}</Link>
-          </p>
+        {!managedByGoogle && (
+          <FormField
+            label={t('fields.email')}
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={editing(setEmail)}
+            errorKey={fieldErrors.email}
+          />
         )}
         <button type="submit" className="btn btn-primary" disabled={submitting || !hasChanges || servicesDown}>
           {t('profile.save')}
         </button>
       </form>
 
-      {canChangeSignIn && (
+      {!managedByGoogle && (
         <>
           <h2>{t('profile.passwordSection')}</h2>
           <p>
@@ -182,6 +193,22 @@ export function ProfilePage() {
 
       <h2>{t('profile.appearance')}</h2>
       <ThemeSwitch />
+
+      {/* An outage that starts while the question is open withdraws it: saving cannot work. */}
+      {askingPassword && !servicesDown && (
+        <PasswordDialog
+          title={t('profile.passwordPromptTitle')}
+          confirmLabel={t('profile.save')}
+          cancelLabel={t('common.cancel')}
+          errorKey={passwordError}
+          busy={submitting}
+          onConfirm={(currentPassword) => void save(currentPassword)}
+          onCancel={() => setAskingPassword(false)}
+        >
+          {t('profile.passwordPromptBody')}
+          {emailChanged && ` ${t('profile.passwordPromptSignOut')}`}
+        </PasswordDialog>
+      )}
     </section>
   );
 }
