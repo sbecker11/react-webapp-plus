@@ -143,6 +143,45 @@ describe('the buttons during an outage', () => {
     expect(screen.getByRole('button', { name: 'Set new password' })).toBeDisabled();
   });
 
+  it('turns off Change password when the database is down', async () => {
+    let databaseUp = false;
+    mockApi({
+      'GET /api/health': () => (databaseUp ? health() : health('database')),
+      // The API still says who is signed in; only the health check reports the database.
+      'GET /api/me': signedIn,
+    });
+    renderApp('/profile/password');
+    await dismissDialog();
+
+    const submit = screen.getByRole('button', { name: 'Change password' });
+    expect(submit).toBeDisabled();
+
+    databaseUp = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(within(await findDialog()).getByRole('button', { name: 'Check again' }));
+    await vi.waitFor(() => expect(submit).toBeEnabled());
+  });
+
+  it('withdraws the change-password question when an outage starts while it is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let down: ('database' | 'email')[] = [];
+    const fetchMock = mockApi({ 'GET /api/me': signedIn, 'GET /api/health': () => health(...down) });
+    renderApp('/profile/password');
+
+    fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'a-brand-new-password' } });
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'correct-horse-battery' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByRole('dialog', { name: 'Change your password?' })).toBeInTheDocument();
+
+    // The database stops. The next routine check finds it, and the question goes away.
+    down = ['database'];
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(listedServices(await findDialog())).toEqual(['Database']);
+    expect(screen.queryByRole('dialog', { name: 'Change your password?' })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'PATCH' }));
+  });
+
   it('turns off only Send reset link when only email is down', async () => {
     mockApi({ 'GET /api/health': health('email') });
     renderApp('/forgot-password');

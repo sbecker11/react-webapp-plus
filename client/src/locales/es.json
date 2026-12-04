@@ -21,7 +21,8 @@
     "notFoundTitle": "Página no encontrada",
     "notFoundBody": "No hay nada en esta dirección.",
     "backHome": "Volver al inicio",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "ok": "Aceptar"
   },
   "logout": {
     "confirmTitle": "¿Cerrar sesión?",
@@ -72,15 +73,25 @@
     "save": "Guardar cambios",
     "saved": "Se guardaron tus cambios.",
     "savedSignedOut": "Se guardaron tus cambios. Se cerró la sesión en los demás dispositivos.",
-    "newPasswordHint": "Al menos 8 caracteres. Déjalo en blanco para conservar tu contraseña actual.",
-    "currentPasswordHint": "Solo hace falta para cambiar tu correo o tu contraseña.",
+    "currentPasswordHint": "Solo hace falta para cambiar tu correo.",
     "googleOnly": "Inicias sesión con Google, así que esta cuenta no tiene contraseña. Para cambiar tu correo o añadir una contraseña, primero crea una.",
     "googleOnlyLink": "Crear una contraseña por correo",
+    "passwordSection": "Contraseña",
+    "changePassword": "Cambiar contraseña",
     "appearance": "Apariencia",
     "darkTheme": "Tema oscuro",
     "lightTheme": "Tema claro",
     "switchToDark": "Cambiar al tema oscuro",
     "switchToLight": "Cambiar al tema claro"
+  },
+  "changePassword": {
+    "title": "Cambiar contraseña",
+    "submit": "Cambiar contraseña",
+    "confirmTitle": "¿Cambiar tu contraseña?",
+    "confirmBody": "Se cerrará la sesión en todos los demás dispositivos de esta cuenta.",
+    "doneTitle": "Contraseña cambiada",
+    "done": "Tu contraseña se cambió. Se cerró la sesión en los demás dispositivos.",
+    "back": "Volver al perfil"
   },
   "forgot": {
     "title": "Restablece tu contraseña",

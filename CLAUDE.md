@@ -118,9 +118,10 @@ Server request path: `http/*Routes.ts` → `services/auth.ts` → `repos/*.ts` �
   same response whether or not the email exists.
 - A reset link works once, expires, and is retired when a newer one is requested. A successful
   reset signs out every session.
-- Changing the email or password from the profile needs the current password, saves nothing
-  if it is wrong, signs out every other session, and retires any reset link already sent. A
-  session alone must never be enough; a Google-only account sets a password by email first.
+- Changing the email (profile page) or the password (change-password page) needs the current
+  password, saves nothing if it is wrong, signs out every other session, and retires any reset
+  link already sent. A session alone must never be enough; a Google-only account sets a
+  password by email first.
 - The `User` object sent to the client never contains `password_hash` or `google_sub`.
 - Linking a Google identity to an existing password account clears that password and its
   sessions (see the comment in `loginWithGoogle`).

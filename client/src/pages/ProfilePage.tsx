@@ -8,13 +8,7 @@ import { FormField } from '../components/FormField';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { currentLocale, SUPPORTED_LOCALES, type Locale } from '../i18n';
 import { useServiceDown } from '../status/ServiceStatusContext';
-import {
-  isValid,
-  validateCurrentPassword,
-  validateEmail,
-  validateNewPassword,
-  validateRequired,
-} from '../lib/validation';
+import { isValid, validateCurrentPassword, validateEmail, validateRequired } from '../lib/validation';
 
 /** Server error codes that belong next to one field rather than above the form. */
 const FIELD_FOR_ERROR: Record<string, string> = {
@@ -31,7 +25,6 @@ export function ProfilePage() {
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [locale, setLocale] = useState<Locale>(user?.locale ?? 'en');
   const [email, setEmail] = useState(user?.email ?? '');
-  const [newPassword, setNewPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -46,16 +39,14 @@ export function ProfilePage() {
 
   if (!user) return null;
 
-  // Email and password changes are confirmed with the current password. An account that
-  // only signs in with Google has none, so it gets a pointer to the reset email instead.
+  // An email change is confirmed with the current password. An account that only signs in
+  // with Google has none, so it gets a pointer to the reset email instead. The password
+  // itself is changed on its own page (ChangePasswordPage).
   const canChangeSignIn = user.hasPassword;
 
   // Each value is compared with what is saved, so putting the old one back counts as no change.
   const emailChanged = canChangeSignIn && email.trim().toLowerCase() !== user.email;
-  const passwordChanged = canChangeSignIn && newPassword !== '';
-  const changesSignIn = emailChanged || passwordChanged;
-  const hasChanges =
-    displayName.trim() !== user.displayName || locale !== user.locale || changesSignIn;
+  const hasChanges = displayName.trim() !== user.displayName || locale !== user.locale || emailChanged;
 
   /** Wraps a field's setter: any edit means the "saved" message no longer describes the form. */
   function editing(set: (value: string) => void) {
@@ -70,8 +61,7 @@ export function ProfilePage() {
     const errors: Record<string, string | null> = {
       displayName: validateRequired(displayName),
       email: canChangeSignIn ? validateEmail(email) : null,
-      newPassword: passwordChanged ? validateNewPassword(newPassword) : null,
-      currentPassword: changesSignIn ? validateCurrentPassword(currentPassword) : null,
+      currentPassword: emailChanged ? validateCurrentPassword(currentPassword) : null,
     };
     setFieldErrors(errors);
     if (!isValid(errors)) return;
@@ -83,13 +73,10 @@ export function ProfilePage() {
       await updateProfile({
         displayName: displayName.trim(),
         locale,
-        ...(emailChanged ? { email: email.trim() } : {}),
-        ...(passwordChanged ? { newPassword } : {}),
-        ...(changesSignIn ? { currentPassword } : {}),
+        ...(emailChanged ? { email: email.trim(), currentPassword } : {}),
       });
-      setNewPassword('');
       setCurrentPassword('');
-      setSavedKey(changesSignIn ? 'profile.savedSignedOut' : 'profile.saved');
+      setSavedKey(emailChanged ? 'profile.savedSignedOut' : 'profile.saved');
     } catch (caught) {
       // Nothing was saved. Put the message next to the field it is about, when there is one.
       const field = caught instanceof ApiError ? FIELD_FOR_ERROR[caught.code] : undefined;
@@ -164,16 +151,6 @@ export function ProfilePage() {
               errorKey={fieldErrors.email}
             />
             <FormField
-              label={t('fields.newPassword')}
-              name="newPassword"
-              type="password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={editing(setNewPassword)}
-              errorKey={fieldErrors.newPassword}
-              hint={t('profile.newPasswordHint')}
-            />
-            <FormField
               label={t('fields.currentPassword')}
               name="currentPassword"
               type="password"
@@ -193,6 +170,15 @@ export function ProfilePage() {
           {t('profile.save')}
         </button>
       </form>
+
+      {canChangeSignIn && (
+        <>
+          <h2>{t('profile.passwordSection')}</h2>
+          <p>
+            <Link to="/profile/password">{t('profile.changePassword')}</Link>
+          </p>
+        </>
+      )}
 
       <h2>{t('profile.appearance')}</h2>
       <ThemeSwitch />

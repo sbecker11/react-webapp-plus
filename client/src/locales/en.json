@@ -21,7 +21,8 @@
     "notFoundTitle": "Page not found",
     "notFoundBody": "There is nothing at this address.",
     "backHome": "Back to home",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "ok": "OK"
   },
   "logout": {
     "confirmTitle": "Log out?",
@@ -72,15 +73,25 @@
     "save": "Save changes",
     "saved": "Your changes were saved.",
     "savedSignedOut": "Your changes were saved. Other devices were signed out.",
-    "newPasswordHint": "At least 8 characters. Leave blank to keep your current password.",
-    "currentPasswordHint": "Needed only to change your email or password.",
+    "currentPasswordHint": "Needed only to change your email.",
     "googleOnly": "You sign in with Google, so this account has no password. To change your email or add a password, set one first.",
     "googleOnlyLink": "Set a password by email",
+    "passwordSection": "Password",
+    "changePassword": "Change password",
     "appearance": "Appearance",
     "darkTheme": "Dark theme",
     "lightTheme": "Light theme",
     "switchToDark": "Switch to dark theme",
     "switchToLight": "Switch to light theme"
+  },
+  "changePassword": {
+    "title": "Change password",
+    "submit": "Change password",
+    "confirmTitle": "Change your password?",
+    "confirmBody": "Every other device signed in to this account will be signed out.",
+    "doneTitle": "Password changed",
+    "done": "Your password was changed. Other devices were signed out.",
+    "back": "Back to profile"
   },
   "forgot": {
     "title": "Reset your password",

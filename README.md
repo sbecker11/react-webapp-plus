@@ -3,15 +3,18 @@
 A small full-stack starting point: React + TypeScript (Vite), Express, PostgreSQL in Docker
 Compose, tests on both sides.
 
-**Pages:** home, register, log in, profile, forgot password, reset password.
+**Pages:** home, register, log in, profile, change password, forgot password, reset password.
 **Also:** Sign in with Google, English and Spanish via i18next, token-based CSS.
 **Light and dark themes.** The app follows your system setting until you flip the
 theme switch on the profile page; that choice is saved in the browser
 (`localStorage`), not on the account.
-**Profile:** change your name, language, email and password. Changing the email or password
-asks for your current password and signs out your other devices. An account that only signs
-in with Google has no password, so it is pointed to the reset email to set one first. Save
-changes stays disabled until something differs from what is saved.
+**Profile:** change your name, language and email. Changing the email asks for your current
+password and signs out your other devices. An account that only signs in with Google has no
+password, so it is pointed to the reset email to set one first. Save changes stays disabled
+until something differs from what is saved.
+**Change password** has its own page, linked from the profile. It asks for the new and the
+current password, asks "Change your password?" before anything is sent, and says so in a
+second dialog once it is done. Your other devices are signed out.
 **Log out** asks for confirmation, then returns to the home page.
 
 ## Run it
